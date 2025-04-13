@@ -32,7 +32,7 @@ def restaurer_fichier(file_name, base_dir, terrain):
     try:
         shutil.copy(src, dest)
         return f"Fichier {file_name} restauré avec succès !"
-    except Exception as e:
+    except OSError as e:
         return f"Erreur lors de la restauration de {file_name}: {e}"
 
 # Fonction pour supprimer tous les fichiers d'un terrain donné

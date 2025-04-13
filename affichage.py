@@ -1,4 +1,5 @@
 import os
+from PIL import Image, ImageTk
 import tkinter as tk
 from tkinter import messagebox, ttk
 from metier import lister_terrains, lister_fichiers_a_supprimer, lister_fichiers_origin, supprimer_fichiers, restaurer_fichier
@@ -22,6 +23,9 @@ class Application:
         # Connexion de l’événement
         self.listbox_fichiers_a_restaurer.bind("<<ListboxSelect>>", self.on_selection_fichier_restaurer)
 
+        # Initialisation des attributs
+        self.apercu_img = None
+
         # Mise à jour des listes (après que tout soit créé)
         if self.terrains:
             self.combo_terrains.current(0)
@@ -42,7 +46,7 @@ class Application:
             self.logo_img = tk.PhotoImage(file=image_path)
             label_logo = tk.Label(frame_top, image=self.logo_img)
             label_logo.pack(side=tk.RIGHT)
-        except Exception as e:
+        except tk.TclError as e:
             print(f"Erreur chargement logo : {e}")
 
         # Frame principale
@@ -143,33 +147,24 @@ class Application:
             widget.destroy()
 
         ext = os.path.splitext(chemin_fichier)[1].lower()
-        if ext == ".png":
+        if ext == ".png" or ext == ".jpg":  # Assurez-vous d'accepter les deux formats
             try:
-                # Charger l'image
-                image_originale = tk.PhotoImage(file=chemin_fichier)
+                # Charger l'image avec Pillow
+                image = Image.open(chemin_fichier)
 
-                # Obtenir taille originale
-                w, h = image_originale.width(), image_originale.height()
+                # Redimensionner l'image à la taille souhaitée (par exemple 480x600)
+                image = image.resize((480, 600))
 
-                # Taille de la zone d’aperçu
-                max_w, max_h = 480, 600
+                # Convertir l'image pour l'utiliser avec Tkinter
+                self.apercu_img = ImageTk.PhotoImage(image)
 
-                # Calcul du facteur de réduction (entier uniquement !)
-                facteur_w = max(1, w // max_w)
-                facteur_h = max(1, h // max_h)
-
-                facteur = max(facteur_w, facteur_h)
-
-                # Redimensionnement
-                image_redimensionnee = image_originale.subsample(facteur)
-
-                self.apercu_img = image_redimensionnee  # Référence persistante
+                # Afficher l'image dans la zone d'aperçu
                 label_img = tk.Label(self.frame_apercu, image=self.apercu_img)
-                label_img.place(relx=0.5, rely=0.5, anchor="center")
+                label_img.pack(fill=tk.BOTH, expand=True)
             except Exception as e:
-                tk.Label(self.frame_apercu, text=f"Erreur : {e}").place(relx=0.5, rely=0.5, anchor="center")
+                tk.Label(self.frame_apercu, text=f"Erreur : {e}").pack()
         else:
-            tk.Label(self.frame_apercu, text="Seuls les fichiers PNG sont supportés.").place(relx=0.5, rely=0.5, anchor="center")
+            tk.Label(self.frame_apercu, text="Seuls les fichiers PNG et JPG sont supportés.").pack()
 
     def on_selection_fichier_restaurer(self, event):
         terrain = self.combo_terrains.get()
