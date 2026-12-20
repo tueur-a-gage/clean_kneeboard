@@ -37,9 +37,12 @@ L'application agit sur l'installation DCS réelle de l'utilisateur. Une erreur p
 
 - Ne jamais commiter directement sur `main` : créer une branche (`fix/…`, `feat/…`, `build/…`, `docs/…`) et ouvrir une pull request.
 - Une pull request référence ses issues (`Fixes #n`) et porte les mêmes labels.
-- Le titre d'une pull request commence par son numéro : `#14 : Ajouter les règles pour les agents`. Après `gh pr create`, ajouter le préfixe avec `gh pr edit <n> --title`.
-- Les messages de commit suivent le même format, `#<numéro de la PR> : texte`. Le premier commit d'une branche, créé avant la PR, est corrigé ensuite avec `git commit --amend` ou `git rebase`.
-- Les pull requests sont fusionnées en « squash » (`gh pr merge <n> --squash`), la seule méthode autorisée sur le dépôt : chaque PR devient un seul commit sur `main`, titré comme la PR, sans commit de merge. L'historique de `main` reste linéaire, comme avec `git pull --rebase` en local.
+- Le titre d'une pull request commence par son numéro : `#14 : Ajouter les règles pour les agents`. Après `gh pr create`, ajouter le préfixe avec `gh api -X PATCH repos/tueur-a-gage/clean_kneeboard/pulls/<n> -f title="#<n> : …"` (`gh pr edit` échoue sur ce dépôt).
+- Les messages de commit suivent le même format, `#<numéro de la PR> : texte`. Avant le premier commit d'une branche, prévoir le numéro de la future PR : le dernier numéro d'issue ou de PR du dépôt, plus un.
+- Ne pas regrouper ni réécrire les commits d'une branche déjà poussée : ils gardent l'historique du travail sur la PR. Exception : renommer le premier commit si le numéro prévu n'est pas celui de la PR.
+- Fusionner en « squash » (`gh pr merge <n> --squash --match-head-commit <sha>`), la seule méthode autorisée sur le dépôt, après la réussite de GitHub Actions sur le dernier commit. La PR arrive sur `main` en un seul commit, sans commit de merge : il prend le titre de la PR et liste les commits de la branche.
+- Ne pas supprimer les branches, ni locales ni distantes : l'utilisateur s'en charge.
+- Ne jamais réécrire l'historique de `main`. Les commits déjà présents, y compris les anciens commits de merge, restent tels quels.
 - Ne fusionner une pull request, créer un tag ou publier une release qu'à la demande explicite de l'utilisateur.
 - Tout problème trouvé et non corrigé immédiatement devient une issue, avec un label de type (`bug`, `enhancement`, `documentation`), un label de priorité (`priorité: haute`, `priorité: moyenne`, `priorité: basse`) et, si besoin, un label de domaine (`perte de données`, `interface`, `qualité`, `build`).
 - Avant de créer une issue, vérifier qu'elle n'existe pas déjà.
