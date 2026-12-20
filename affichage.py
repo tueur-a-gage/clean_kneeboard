@@ -1,13 +1,15 @@
 import os
 from PIL import Image, ImageTk
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
+from config import charger_dossier, enregistrer_dossier
 from metier import (
     SauvegardeErreur,
     lister_fichiers_a_supprimer,
     lister_fichiers_origin,
     lister_terrains,
     terrain_vide,
+    trouver_dossier_terrains,
     restaurer_fichiers,
     supprimer_fichiers,
 )
@@ -55,7 +57,14 @@ class Application:
         label_titre = tk.Label(frame_top, text="Gestion des terrains DCS", font=("Helvetica", 14, "bold"))
         label_titre.pack(side=tk.LEFT)
 
-        # Supprimer ou commenter la partie du logo dans la section frame_top
+        # Dossier des terrains et bouton pour le changer
+        frame_dossier = tk.Frame(self.root)
+        frame_dossier.pack(fill=tk.X, padx=10, pady=(5, 0))
+        tk.Label(frame_dossier, text="Dossier des terrains :").pack(side=tk.LEFT)
+        self.label_dossier = tk.Label(frame_dossier, text=self.base_dir, anchor="w")
+        self.label_dossier.pack(side=tk.LEFT, padx=(5, 10))
+        self.button_dossier = tk.Button(frame_dossier, text="Changer de dossier…", command=self.choisir_dossier)
+        self.button_dossier.pack(side=tk.LEFT)
 
         # Frame principale
         frame_principal = tk.Frame(self.root)
@@ -167,7 +176,7 @@ class Application:
         self.listbox_fichiers_a_supprimer.delete(0, tk.END)
         self.listbox_fichiers_a_restaurer.delete(0, tk.END)
         if not terrain:
-            self.afficher_message("Aucun terrain à afficher.")
+            self.afficher_message(self.message_aucun_terrain(), erreur=True)
             return
 
         for fichier in lister_fichiers_a_supprimer(self.base_dir, terrain):
@@ -175,6 +184,37 @@ class Application:
         for fichier in lister_fichiers_origin(self.base_dir, terrain):
             self.listbox_fichiers_a_restaurer.insert(tk.END, fichier)
         self.afficher_message(f"Fichiers à restaurer pour {terrain}")
+
+    def message_aucun_terrain(self):
+        if not os.path.isdir(self.base_dir):
+            return f"Dossier introuvable : {self.base_dir}\nCliquez sur « Changer de dossier… »."
+        if not self.terrains:
+            return f"Aucun terrain dans {self.base_dir}\nChoisissez le dossier Mods\\terrains de DCS World."
+        return (f"Aucun terrain avec des kneeboards dans {self.base_dir}\n"
+                "Vérifiez le dossier ou décochez « Masquer les terrains vides ».")
+
+    # Demande un nouveau dossier des terrains et le mémorise
+    def choisir_dossier(self):
+        dossier = filedialog.askdirectory(
+            parent=self.root,
+            title="Choisir le dossier Mods\\terrains de DCS World",
+            initialdir=self.base_dir if os.path.isdir(self.base_dir) else None,
+            mustexist=True,
+        )
+        if not dossier:
+            return
+        self.changer_dossier(trouver_dossier_terrains(os.path.normpath(dossier)))
+        try:
+            enregistrer_dossier(self.base_dir)
+        except OSError as e:
+            messagebox.showwarning("Dossier non mémorisé", f"Le dossier sera à choisir de nouveau au prochain lancement.\n\n{e}")
+
+    def changer_dossier(self, dossier):
+        self.base_dir = dossier
+        self.terrains = lister_terrains(dossier)
+        self.label_dossier.config(text=dossier)
+        self.combo_terrains.set("")
+        self.mettre_a_jour_listes()
 
     # Met à jour la ComboBox selon la case à cocher et renvoie le terrain sélectionné.
     # Si le terrain actuel n'est plus proposé, le premier de la liste est sélectionné.
@@ -291,7 +331,7 @@ class Application:
 if __name__ == "__main__":
     # Création de la fenêtre principale
     root = tk.Tk()
-    app = Application(root, r"S:\DCS World\Mods\terrains")
+    app = Application(root, charger_dossier())
 
     # Centrer la fenêtre principale
     root.update_idletasks()
@@ -300,5 +340,9 @@ if __name__ == "__main__":
     x = (root.winfo_screenwidth() // 2) - (width // 2)
     y = (root.winfo_screenheight() // 2) - (height // 2)
     root.geometry(f"{width}x{height}+{x}+{y}")
+
+    # Dossier absent : le demander dès l'ouverture de la fenêtre
+    if not os.path.isdir(app.base_dir):
+        root.after(200, app.choisir_dossier)
 
     root.mainloop()

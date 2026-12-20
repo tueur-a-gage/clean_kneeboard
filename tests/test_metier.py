@@ -105,3 +105,20 @@ def test_restauration_cree_kneeboard_et_signale_les_echecs(tmp_path, origin):
     assert resultat.reussis == ["a.png"]
     assert list(resultat.echecs) == ["absent.png"]
     assert noms(tmp_path / TERRAIN / "Kneeboard") == ["a.png"]
+
+
+def test_lister_terrains_dossier_absent(tmp_path):
+    assert metier.lister_terrains(str(tmp_path / "absent")) == []
+
+
+def test_lister_terrains_tries_sans_les_fichiers(tmp_path):
+    for nom in ("Syria", "caucasus", "Nevada"):
+        (tmp_path / nom).mkdir()
+    (tmp_path / "lisez-moi.txt").write_text("")
+    assert metier.lister_terrains(str(tmp_path)) == ["caucasus", "Nevada", "Syria"]
+
+
+def test_dossier_installation_dcs_mene_a_mods_terrains(tmp_path):
+    (tmp_path / "Mods" / "terrains").mkdir(parents=True)
+    assert metier.trouver_dossier_terrains(str(tmp_path)) == str(tmp_path / "Mods" / "terrains")
+    assert metier.trouver_dossier_terrains(str(tmp_path / "Mods")) == str(tmp_path / "Mods")

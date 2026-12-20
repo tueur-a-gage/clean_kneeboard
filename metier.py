@@ -95,10 +95,16 @@ def supprimer_fichiers(fichiers, base_dir, terrain):
             resultat.echecs[fichier] = str(e)
     return resultat
 
-# Fonction pour lister tous les terrains
+# Fonction pour lister tous les terrains, triés ; liste vide si le dossier n'existe pas
 def lister_terrains(base_dir):
-    terrains = [d for d in os.listdir(base_dir) if os.path.isdir(os.path.join(base_dir, d))]
-    return terrains
+    if not base_dir or not os.path.isdir(base_dir):
+        return []
+    return sorted((d for d in os.listdir(base_dir) if os.path.isdir(os.path.join(base_dir, d))), key=str.lower)
+
+# Si l'utilisateur choisit le dossier d'installation de DCS, utiliser son sous-dossier Mods\terrains
+def trouver_dossier_terrains(dossier):
+    sous_dossier = os.path.join(dossier, "Mods", "terrains")
+    return sous_dossier if os.path.isdir(sous_dossier) else dossier
 
 # Un terrain est vide s'il n'a ni fichier à supprimer, ni fichier à restaurer
 def terrain_vide(base_dir, terrain):

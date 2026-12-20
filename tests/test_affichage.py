@@ -78,3 +78,40 @@ def test_aucun_terrain_a_afficher(creer_app, tmp_path):
     app.mettre_a_jour_listes()
     assert etat(app) == ("", (), ())
     assert choix(app) == ()
+
+
+def test_dossier_introuvable_au_demarrage(root, tmp_path):
+    app = affichage.Application(root, str(tmp_path / "absent"))
+    assert etat(app) == ("", (), ())
+    assert "Dossier introuvable" in app.label_message.cget("text")
+
+
+def test_changer_de_dossier(root, tmp_path, monkeypatch):
+    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    installation = tmp_path / "DCS World"
+    (installation / "Mods" / "terrains" / "Syria" / "Kneeboard").mkdir(parents=True)
+    (installation / "Mods" / "terrains" / "Syria" / "Kneeboard" / "s.png").write_text("s")
+    app = affichage.Application(root, str(tmp_path / "absent"))
+
+    monkeypatch.setattr(affichage.filedialog, "askdirectory", lambda **kwargs: str(installation))
+    app.choisir_dossier()
+
+    terrains = str(installation / "Mods" / "terrains")
+    assert app.base_dir == terrains
+    assert app.label_dossier.cget("text") == terrains
+    assert etat(app) == ("Syria", ("s.png",), ())
+    assert affichage.charger_dossier() == terrains
+
+
+def test_choix_de_dossier_annule(root, tmp_path, monkeypatch):
+    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    app = affichage.Application(root, str(tmp_path / "absent"))
+    monkeypatch.setattr(affichage.filedialog, "askdirectory", lambda **kwargs: "")
+    app.choisir_dossier()
+    assert app.base_dir == str(tmp_path / "absent")
+    assert not (tmp_path / "appdata").exists()
+
+
+def test_dossier_sans_terrain(root, tmp_path):
+    app = affichage.Application(root, str(tmp_path))
+    assert "Aucun terrain dans" in app.label_message.cget("text")
