@@ -1,2 +1,5 @@
 # Les scripts Windows gardent leurs fins de ligne CRLF
 *.bat text eol=crlf
+
+# Les scripts shell gardent des fins de ligne LF
+*.sh text eol=lf

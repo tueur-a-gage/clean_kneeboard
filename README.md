@@ -40,6 +40,15 @@ git push origin v1.0.0
 
 L'action reporte le numéro dans les propriétés de l'exe et publie une release contenant `CleanKneeboard.exe`.
 
+Pour copier l'exe d'une release dans le dossier Windows, lancer depuis WSL :
+
+```bash
+./update-exe.sh          # dernière release
+./update-exe.sh v1.0.0   # release précise
+```
+
+Le dossier de destination se change avec la variable `CLEAN_KNEEBOARD_DIR`.
+
 ### Sous Windows
 
 ```bat
