@@ -1,0 +1,107 @@
+import os
+
+import pytest
+
+import metier
+
+TERRAIN = "Caucasus"
+
+
+@pytest.fixture
+def kneeboard(tmp_path):
+    dossier = tmp_path / TERRAIN / "Kneeboard"
+    dossier.mkdir(parents=True)
+    for nom in ("04_AD_base.png", "a.png", "b.png"):
+        (dossier / nom).write_text(f"contenu {nom}")
+    return dossier
+
+
+@pytest.fixture
+def origin(tmp_path):
+    return tmp_path / TERRAIN / "Kneeboard_origin"
+
+
+def supprimer_tout(base_dir):
+    fichiers = metier.lister_fichiers_a_supprimer(base_dir, TERRAIN)
+    return metier.supprimer_fichiers(fichiers, base_dir, TERRAIN)
+
+
+def noms(dossier):
+    return sorted(p.name for p in dossier.iterdir())
+
+
+def test_suppression_sauvegarde_et_conserve_les_04_ad(tmp_path, kneeboard, origin):
+    resultat = supprimer_tout(tmp_path)
+    assert sorted(resultat.reussis) == ["a.png", "b.png"]
+    assert resultat.echecs == {}
+    assert noms(kneeboard) == ["04_AD_base.png"]
+    assert noms(origin) == ["a.png", "b.png"]
+
+
+def test_suppression_puis_restauration_redonne_le_contenu(tmp_path, kneeboard):
+    supprimer_tout(tmp_path)
+    metier.restaurer_fichiers(["a.png"], tmp_path, TERRAIN)
+    assert (kneeboard / "a.png").read_text() == "contenu a.png"
+
+
+def test_suppression_ignore_les_sous_dossiers(tmp_path, kneeboard):
+    (kneeboard / "0sub").mkdir()
+    assert supprimer_tout(tmp_path).echecs == {}
+    assert noms(kneeboard) == ["04_AD_base.png", "0sub"]
+
+
+def test_sauvegarde_differente_jamais_ecrasee(tmp_path, kneeboard, origin):
+    origin.mkdir()
+    (origin / "a.png").write_text("ancienne version")
+    supprimer_tout(tmp_path)
+    assert (origin / "a.png").read_text() == "ancienne version"
+    assert (origin / "a (2).png").read_text() == "contenu a.png"
+
+
+def test_sauvegarde_identique_pas_dupliquee(tmp_path, kneeboard, origin):
+    origin.mkdir()
+    (origin / "a.png").write_text("contenu a.png")
+    supprimer_tout(tmp_path)
+    assert noms(origin) == ["a.png", "b.png"]
+
+
+def test_echec_de_sauvegarde_annule_la_suppression(tmp_path, kneeboard, origin, monkeypatch):
+    copie_reelle = metier.shutil.copy2
+
+    def copie_partielle(src, dest):
+        if os.path.basename(src) == "b.png":
+            with open(dest, "w") as f:
+                f.write("tronqué")
+            raise OSError("disque plein")
+        return copie_reelle(src, dest)
+
+    monkeypatch.setattr(metier.shutil, "copy2", copie_partielle)
+    with pytest.raises(metier.SauvegardeErreur, match="b.png"):
+        supprimer_tout(tmp_path)
+    assert noms(kneeboard) == ["04_AD_base.png", "a.png", "b.png"]
+    assert "b.png" not in noms(origin)
+    assert not [nom for nom in noms(origin) if nom.endswith(".tmp")]
+
+
+def test_suppression_continue_apres_une_erreur(tmp_path, kneeboard, monkeypatch):
+    suppression_reelle = os.remove
+
+    def suppression(chemin):
+        if os.path.basename(chemin) == "a.png":
+            raise PermissionError("fichier verrouillé")
+        suppression_reelle(chemin)
+
+    monkeypatch.setattr(metier.os, "remove", suppression)
+    resultat = supprimer_tout(tmp_path)
+    assert resultat.reussis == ["b.png"]
+    assert list(resultat.echecs) == ["a.png"]
+    assert noms(kneeboard) == ["04_AD_base.png", "a.png"]
+
+
+def test_restauration_cree_kneeboard_et_signale_les_echecs(tmp_path, origin):
+    origin.mkdir(parents=True)
+    (origin / "a.png").write_text("a")
+    resultat = metier.restaurer_fichiers(["absent.png", "a.png"], tmp_path, TERRAIN)
+    assert resultat.reussis == ["a.png"]
+    assert list(resultat.echecs) == ["absent.png"]
+    assert noms(tmp_path / TERRAIN / "Kneeboard") == ["a.png"]
