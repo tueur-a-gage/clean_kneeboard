@@ -37,6 +37,9 @@ L'application agit sur l'installation DCS réelle de l'utilisateur. Une erreur p
 
 - Ne jamais commiter directement sur `main` : créer une branche (`fix/…`, `feat/…`, `build/…`, `docs/…`) et ouvrir une pull request.
 - Une pull request référence ses issues (`Fixes #n`) et porte les mêmes labels.
+- Le titre d'une pull request commence par son numéro : `#14 : Ajouter les règles pour les agents`. Après `gh pr create`, ajouter le préfixe avec `gh pr edit <n> --title`.
+- Les messages de commit suivent le même format, `#<numéro de la PR> : texte`. Le premier commit d'une branche, créé avant la PR, est corrigé ensuite avec `git commit --amend` ou `git rebase`.
+- Les pull requests sont fusionnées en « squash » (`gh pr merge <n> --squash`), la seule méthode autorisée sur le dépôt : chaque PR devient un seul commit sur `main`, titré comme la PR, sans commit de merge. L'historique de `main` reste linéaire, comme avec `git pull --rebase` en local.
 - Ne fusionner une pull request, créer un tag ou publier une release qu'à la demande explicite de l'utilisateur.
 - Tout problème trouvé et non corrigé immédiatement devient une issue, avec un label de type (`bug`, `enhancement`, `documentation`), un label de priorité (`priorité: haute`, `priorité: moyenne`, `priorité: basse`) et, si besoin, un label de domaine (`perte de données`, `interface`, `qualité`, `build`).
 - Avant de créer une issue, vérifier qu'elle n'existe pas déjà.
