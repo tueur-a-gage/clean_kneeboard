@@ -4,7 +4,9 @@ Gère les kneeboards propres à chaque terrain de DCS World.
 
 ## Utilisation
 
-Lancer `CleanKneeboard.exe`, téléchargé depuis la page [Releases](../../releases) du dépôt. Le dossier des terrains est pour l'instant fixé à `S:\DCS World\Mods\terrains`.
+Lancer `CleanKneeboard.exe`, téléchargé depuis la page [Releases](../../releases) du dépôt.
+
+Le dossier des terrains est par défaut `S:\DCS World\Mods\terrains`. S'il n'existe pas, l'application demande de le choisir. Il se change ensuite avec **Changer de dossier…**. On peut aussi choisir le dossier d'installation de DCS : son sous-dossier `Mods\terrains` est alors utilisé. Le choix est mémorisé dans `%APPDATA%\CleanKneeboard\config.json`.
 
 Pour le terrain sélectionné :
 
