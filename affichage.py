@@ -7,6 +7,7 @@ from metier import (
     lister_fichiers_a_supprimer,
     lister_fichiers_origin,
     lister_terrains,
+    terrain_vide,
     restaurer_fichiers,
     supprimer_fichiers,
 )
@@ -17,8 +18,8 @@ class Application:
         self.base_dir = base_dir
         self.root.title("Gestion des terrains et fichiers DCS")
 
-        # Ajouter cette ligne
-        self.terrains_vides_var = tk.BooleanVar(value=True)
+        # Case à cocher "Masquer les terrains vides"
+        self.masquer_terrains_vides_var = tk.BooleanVar(value=True)
 
         try:
             icon_path = os.path.join(os.path.dirname(__file__), "dcs_icon.ico")
@@ -41,12 +42,9 @@ class Application:
 
         # Initialisation des attributs
         self.apercu_img = None
-        self.terrains_vides = True  # Par défaut, on affiche les terrains vides
 
         # Mise à jour des listes (après que tout soit créé)
-        if self.terrains:
-            self.combo_terrains.current(0)
-            self.mettre_a_jour_listes()
+        self.mettre_a_jour_listes()
 
     def create_widgets(self):
         # Frame pour le haut (titre + logo)
@@ -71,10 +69,10 @@ class Application:
         self.combo_terrains.grid(row=0, column=1, padx=10, pady=10)
         self.combo_terrains.bind("<<ComboboxSelected>>", self.mettre_a_jour_listes)
 
-        # Case à cocher "Désactiver terrains vides"
+        # Case à cocher "Masquer les terrains vides"
         self.check_terrains_vides = tk.Checkbutton(frame_principal, 
-                                                   text="Désactiver terrains vides", 
-                                                   variable=self.terrains_vides_var, 
+                                                   text="Masquer les terrains vides", 
+                                                   variable=self.masquer_terrains_vides_var, 
                                                    command=self.mettre_a_jour_listes)
         self.check_terrains_vides.grid(row=0, column=2, padx=10, pady=10, sticky="w")
 
@@ -158,44 +156,36 @@ class Application:
         except Exception as e:
             print(f"Erreur chargement logo JollyRoger.png : {e}")
 
-        # Mise à jour initiale des listes
-        self.mettre_a_jour_listes()
-        
     def mettre_a_jour_listes(self, event=None):
         # Vider la zone d'aperçu
         self.vider_apercu()
 
-        terrain = self.combo_terrains.get()
-        if terrain:
-            fichiers_a_supprimer = lister_fichiers_a_supprimer(self.base_dir, terrain)
-            fichiers_a_restaurer = lister_fichiers_origin(self.base_dir, terrain)
+        # Choisir le terrain avant de remplir les listes, pour qu'elles
+        # correspondent toujours au terrain sélectionné
+        terrain = self.filtrer_terrains()
 
-            # Mise à jour des ListBox
-            self.listbox_fichiers_a_supprimer.delete(0, tk.END)
-            self.listbox_fichiers_a_restaurer.delete(0, tk.END)
+        self.listbox_fichiers_a_supprimer.delete(0, tk.END)
+        self.listbox_fichiers_a_restaurer.delete(0, tk.END)
+        if not terrain:
+            self.afficher_message("Aucun terrain à afficher.")
+            return
 
-            for fichier in fichiers_a_supprimer:
-                self.listbox_fichiers_a_supprimer.insert(tk.END, fichier)
+        for fichier in lister_fichiers_a_supprimer(self.base_dir, terrain):
+            self.listbox_fichiers_a_supprimer.insert(tk.END, fichier)
+        for fichier in lister_fichiers_origin(self.base_dir, terrain):
+            self.listbox_fichiers_a_restaurer.insert(tk.END, fichier)
+        self.afficher_message(f"Fichiers à restaurer pour {terrain}")
 
-            for fichier in fichiers_a_restaurer:
-                self.listbox_fichiers_a_restaurer.insert(tk.END, fichier)
-
-            # ➕ Afficher les chemins complets dans la zone de message
-            chemins_complets = "\n".join([os.path.join(self.base_dir, terrain, "Kneeboard_origin", f)
-                                        for f in fichiers_a_restaurer])
-            self.afficher_message(f"Fichiers à restaurer pour {terrain}")
-
-            # Mise à jour de la ComboBox en fonction de la case à cocher
-            if self.terrains_vides_var.get():  # Si "Désactiver terrains vides" est activé
-                terrains_a_afficher = [terrain for terrain in self.terrains if lister_fichiers_origin(self.base_dir, terrain)]
-            else:  # Si "Désactiver terrains vides" est désactivé
-                terrains_a_afficher = self.terrains
-
-            self.combo_terrains['values'] = terrains_a_afficher
-
-            # Si le terrain actuel n'est plus dans la liste, sélectionner le premier terrain disponible
-            if terrains_a_afficher and self.combo_terrains.get() not in terrains_a_afficher:
-                self.combo_terrains.set(terrains_a_afficher[0])
+    # Met à jour la ComboBox selon la case à cocher et renvoie le terrain sélectionné.
+    # Si le terrain actuel n'est plus proposé, le premier de la liste est sélectionné.
+    def filtrer_terrains(self):
+        terrains = self.terrains
+        if self.masquer_terrains_vides_var.get():
+            terrains = [t for t in terrains if not terrain_vide(self.base_dir, t)]
+        self.combo_terrains["values"] = terrains
+        if self.combo_terrains.get() not in terrains:
+            self.combo_terrains.set(terrains[0] if terrains else "")
+        return self.combo_terrains.get()
 
     def vider_apercu(self):
         # Cette fonction va vider la zone d'aperçu avant de montrer une nouvelle image
@@ -298,16 +288,17 @@ class Application:
             chemin = os.path.join(self.base_dir, terrain, "Kneeboard", filename)
             self.afficher_apercu_fichier(chemin)
 
-# Création de la fenêtre principale
-root = tk.Tk()
-app = Application(root, r"S:\DCS World\Mods\terrains")
+if __name__ == "__main__":
+    # Création de la fenêtre principale
+    root = tk.Tk()
+    app = Application(root, r"S:\DCS World\Mods\terrains")
 
-# Centrer la fenêtre principale
-root.update_idletasks()
-width = root.winfo_width()
-height = root.winfo_height()
-x = (root.winfo_screenwidth() // 2) - (width // 2)
-y = (root.winfo_screenheight() // 2) - (height // 2)
-root.geometry(f"{width}x{height}+{x}+{y}")
+    # Centrer la fenêtre principale
+    root.update_idletasks()
+    width = root.winfo_width()
+    height = root.winfo_height()
+    x = (root.winfo_screenwidth() // 2) - (width // 2)
+    y = (root.winfo_screenheight() // 2) - (height // 2)
+    root.geometry(f"{width}x{height}+{x}+{y}")
 
-root.mainloop()
+    root.mainloop()

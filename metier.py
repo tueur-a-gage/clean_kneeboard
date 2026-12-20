@@ -99,3 +99,7 @@ def supprimer_fichiers(fichiers, base_dir, terrain):
 def lister_terrains(base_dir):
     terrains = [d for d in os.listdir(base_dir) if os.path.isdir(os.path.join(base_dir, d))]
     return terrains
+
+# Un terrain est vide s'il n'a ni fichier à supprimer, ni fichier à restaurer
+def terrain_vide(base_dir, terrain):
+    return not lister_fichiers_a_supprimer(base_dir, terrain) and not lister_fichiers_origin(base_dir, terrain)
