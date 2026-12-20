@@ -9,7 +9,16 @@ class Application:
         self.root = root
         self.base_dir = base_dir
         self.root.title("Gestion des terrains et fichiers DCS")
-        
+
+        # Ajouter cette ligne
+        self.terrains_vides_var = tk.BooleanVar(value=True)
+
+        try:
+            icon_path = os.path.join(os.path.dirname(__file__), "dcs_icon.ico")
+            self.root.iconbitmap(icon_path)
+        except Exception as e:
+            print(f"Erreur chargement icône : {e}")
+
         # Liste des terrains
         self.terrains = lister_terrains(self.base_dir)
         
@@ -25,6 +34,7 @@ class Application:
 
         # Initialisation des attributs
         self.apercu_img = None
+        self.terrains_vides = True  # Par défaut, on affiche les terrains vides
 
         # Mise à jour des listes (après que tout soit créé)
         if self.terrains:
@@ -40,14 +50,7 @@ class Application:
         label_titre = tk.Label(frame_top, text="Gestion des terrains DCS", font=("Helvetica", 14, "bold"))
         label_titre.pack(side=tk.LEFT)
 
-        # Logo à droite
-        try:
-            image_path = os.path.join(os.path.dirname(__file__), "logo3rd.png")
-            self.logo_img = tk.PhotoImage(file=image_path)
-            label_logo = tk.Label(frame_top, image=self.logo_img)
-            label_logo.pack(side=tk.RIGHT)
-        except tk.TclError as e:
-            print(f"Erreur chargement logo : {e}")
+        # Supprimer ou commenter la partie du logo dans la section frame_top
 
         # Frame principale
         frame_principal = tk.Frame(self.root)
@@ -61,33 +64,66 @@ class Application:
         self.combo_terrains.grid(row=0, column=1, padx=10, pady=10)
         self.combo_terrains.bind("<<ComboboxSelected>>", self.mettre_a_jour_listes)
 
-        # Liste des fichiers à supprimer
-        label_fichiers_a_supprimer = tk.Label(frame_principal, text="Fichiers à supprimer")
-        label_fichiers_a_supprimer.grid(row=1, column=0, padx=10, pady=10, sticky="w")
+        # Case à cocher "Désactiver terrains vides"
+        self.check_terrains_vides = tk.Checkbutton(frame_principal, 
+                                                   text="Désactiver terrains vides", 
+                                                   variable=self.terrains_vides_var, 
+                                                   command=self.mettre_a_jour_listes)
+        self.check_terrains_vides.grid(row=0, column=2, padx=10, pady=10, sticky="w")
 
-        self.listbox_fichiers_a_supprimer = tk.Listbox(frame_principal, height=15, width=40)
-        self.listbox_fichiers_a_supprimer.grid(row=2, column=0, padx=10, pady=10)
+        # Frame pour la liste des fichiers à supprimer
+        frame_supprimer = tk.Frame(frame_principal)
+        frame_supprimer.grid(row=1, column=0, rowspan=2, padx=10, sticky="nsew")
+        
+        label_fichiers_a_supprimer = tk.Label(frame_supprimer, text="Fichiers à supprimer")
+        label_fichiers_a_supprimer.pack(anchor="w")
+        
+        # Frame avec scrollbar pour la listbox de gauche
+        frame_scroll_supprimer = tk.Frame(frame_supprimer)
+        frame_scroll_supprimer.pack(fill=tk.BOTH, expand=True)
+        
+        scrollbar_supprimer = tk.Scrollbar(frame_scroll_supprimer)
+        scrollbar_supprimer.pack(side=tk.RIGHT, fill=tk.Y)
+        
+        self.listbox_fichiers_a_supprimer = tk.Listbox(frame_scroll_supprimer, height=15, width=40)
+        self.listbox_fichiers_a_supprimer.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        self.listbox_fichiers_a_supprimer.config(yscrollcommand=scrollbar_supprimer.set)
+        scrollbar_supprimer.config(command=self.listbox_fichiers_a_supprimer.yview)
+        self.listbox_fichiers_a_supprimer.bind("<<ListboxSelect>>", self.on_selection_fichier_supprimer)
 
-        button_supprimer = tk.Button(frame_principal, text="Supprimer tous les fichiers", 
-                                     command=self.supprimer_tous_les_fichiers)
-        button_supprimer.grid(row=3, column=0, padx=10, pady=10)
+        button_supprimer = tk.Button(frame_supprimer, text="Supprimer tous les fichiers", 
+                                   command=self.supprimer_tous_les_fichiers)
+        button_supprimer.pack(pady=(5, 5))
 
-        # Liste des fichiers à restaurer
-        label_fichiers_a_restaurer = tk.Label(frame_principal, text="Fichiers à restaurer")
-        label_fichiers_a_restaurer.grid(row=1, column=1, padx=10, pady=10, sticky="w")
+        # Frame pour la liste des fichiers à restaurer
+        frame_restaurer = tk.Frame(frame_principal)
+        frame_restaurer.grid(row=1, column=1, rowspan=2, padx=10, sticky="nsew")
+        
+        label_fichiers_a_restaurer = tk.Label(frame_restaurer, text="Fichiers à restaurer")
+        label_fichiers_a_restaurer.pack(anchor="w")
+        
+        # Frame avec scrollbar pour la listbox de droite
+        frame_scroll_restaurer = tk.Frame(frame_restaurer)
+        frame_scroll_restaurer.pack(fill=tk.BOTH, expand=True)
+        
+        scrollbar_restaurer = tk.Scrollbar(frame_scroll_restaurer)
+        scrollbar_restaurer.pack(side=tk.RIGHT, fill=tk.Y)
+        
+        self.listbox_fichiers_a_restaurer = tk.Listbox(frame_scroll_restaurer, height=15, width=40, selectmode=tk.EXTENDED)
+        self.listbox_fichiers_a_restaurer.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        self.listbox_fichiers_a_restaurer.config(yscrollcommand=scrollbar_restaurer.set)
+        scrollbar_restaurer.config(command=self.listbox_fichiers_a_restaurer.yview)
 
-        self.listbox_fichiers_a_restaurer = tk.Listbox(frame_principal, height=15, width=40, selectmode=tk.EXTENDED)
-        self.listbox_fichiers_a_restaurer.grid(row=2, column=1, padx=10, pady=10)
-
-        button_restaurer = tk.Button(frame_principal, text="Restaurer le fichier sélectionné", 
-                                     command=self.restaurer_fichier_selectionne)
-        button_restaurer.grid(row=3, column=1, padx=10, pady=10)
+        # Ajouter le bouton restaurer
+        button_restaurer = tk.Button(frame_restaurer, text="Restaurer les fichiers sélectionnés", 
+                                   command=self.restaurer_fichier_selectionne)
+        button_restaurer.pack(pady=(5, 5))
 
         # Frame pour l'aperçu d'image à droite
         self.frame_apercu = tk.LabelFrame(frame_principal, text="Aperçu du fichier sélectionné")
         self.frame_apercu.config(width=640, height=800)
         self.frame_apercu.grid(row=1, column=2, rowspan=3, padx=(10, 0), pady=10, sticky="nsew")
-        self.frame_apercu.grid_propagate(False)  # si tu utilises grid
+        self.frame_apercu.grid_propagate(False)  # Empêche le redimensionnement auto
 
         # Widget image par défaut
         self.label_apercu = tk.Label(self.frame_apercu, text="Aucun fichier sélectionné", anchor="center")
@@ -95,10 +131,33 @@ class Application:
 
         frame_principal.grid_columnconfigure(2, weight=1)
 
+        # Ajouter après la création des deux frames principales (supprimer et restaurer):
+
+        # Frame pour le logo en bas à gauche
+        frame_logo = tk.Frame(frame_principal)
+        frame_logo.grid(row=3, column=0, columnspan=2, pady=(10,0), sticky="nsew")
+        
+        try:
+            image_path = os.path.join(os.path.dirname(__file__), "JollyRoger.png")
+            img = Image.open(image_path)
+            largeur = 112
+            ratio = largeur / img.width
+            hauteur = int(img.height * ratio)
+            img = img.resize((largeur, hauteur), Image.LANCZOS)
+            
+            self.logo_img = ImageTk.PhotoImage(img)
+            label_logo = tk.Label(frame_logo, image=self.logo_img)
+            label_logo.pack(anchor="center", expand=True)
+        except Exception as e:
+            print(f"Erreur chargement logo JollyRoger.png : {e}")
+
         # Mise à jour initiale des listes
         self.mettre_a_jour_listes()
         
     def mettre_a_jour_listes(self, event=None):
+        # Vider la zone d'aperçu
+        self.vider_apercu()
+
         terrain = self.combo_terrains.get()
         if terrain:
             fichiers_a_supprimer = lister_fichiers_a_supprimer(self.base_dir, terrain)
@@ -115,11 +174,30 @@ class Application:
                 self.listbox_fichiers_a_restaurer.insert(tk.END, fichier)
 
             # ➕ Afficher les chemins complets dans la zone de message
-            chemins_complets = "\n".join([
-                os.path.join(self.base_dir, terrain, "Kneeboard_origin", f)
-                for f in fichiers_a_restaurer
-            ])
-            self.afficher_message(f"Fichiers à restaurer pour {terrain} :\n{chemins_complets}")
+            chemins_complets = "\n".join([os.path.join(self.base_dir, terrain, "Kneeboard_origin", f)
+                                        for f in fichiers_a_restaurer])
+            self.afficher_message(f"Fichiers à restaurer pour {terrain}")
+
+            # Mise à jour de la ComboBox en fonction de la case à cocher
+            if self.terrains_vides_var.get():  # Si "Désactiver terrains vides" est activé
+                terrains_a_afficher = [terrain for terrain in self.terrains if lister_fichiers_origin(self.base_dir, terrain)]
+            else:  # Si "Désactiver terrains vides" est désactivé
+                terrains_a_afficher = self.terrains
+
+            self.combo_terrains['values'] = terrains_a_afficher
+
+            # Si le terrain actuel n'est plus dans la liste, sélectionner le premier terrain disponible
+            if terrains_a_afficher and self.combo_terrains.get() not in terrains_a_afficher:
+                self.combo_terrains.set(terrains_a_afficher[0])
+
+    def vider_apercu(self):
+        # Cette fonction va vider la zone d'aperçu avant de montrer une nouvelle image
+        for widget in self.frame_apercu.winfo_children():
+            widget.destroy()
+
+        # Ajouter un texte de remplacement si nécessaire pour remplir la zone de taille fixe
+        self.label_apercu = tk.Label(self.frame_apercu, text="Aucun fichier sélectionné", anchor="center")
+        self.label_apercu.place(relx=0.5, rely=0.5, anchor="center")
 
     def supprimer_tous_les_fichiers(self):
         terrain = self.combo_terrains.get()
@@ -152,8 +230,8 @@ class Application:
                 # Charger l'image avec Pillow
                 image = Image.open(chemin_fichier)
 
-                # Redimensionner l'image à la taille souhaitée (par exemple 480x600)
-                image = image.resize((480, 600))
+                # Redimensionner l'image à la taille souhaitée (par exemple 640x800)
+                image = image.resize((640, 800))
 
                 # Convertir l'image pour l'utiliser avec Tkinter
                 self.apercu_img = ImageTk.PhotoImage(image)
@@ -174,8 +252,24 @@ class Application:
             chemin = os.path.join(self.base_dir, terrain, "Kneeboard_origin", filename)
             self.afficher_apercu_fichier(chemin)
 
+    def on_selection_fichier_supprimer(self, event):
+        terrain = self.combo_terrains.get()
+        selected = self.listbox_fichiers_a_supprimer.curselection()
+        if selected:
+            filename = self.listbox_fichiers_a_supprimer.get(selected[0])
+            chemin = os.path.join(self.base_dir, terrain, "Kneeboard", filename)
+            self.afficher_apercu_fichier(chemin)
+
 # Création de la fenêtre principale
 root = tk.Tk()
 app = Application(root, r"S:\DCS World\Mods\terrains")
+
+# Centrer la fenêtre principale
+root.update_idletasks()
+width = root.winfo_width()
+height = root.winfo_height()
+x = (root.winfo_screenwidth() // 2) - (width // 2)
+y = (root.winfo_screenheight() // 2) - (height // 2)
+root.geometry(f"{width}x{height}+{x}+{y}")
 
 root.mainloop()
