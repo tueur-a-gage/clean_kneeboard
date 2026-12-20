@@ -2,7 +2,14 @@ import os
 from PIL import Image, ImageTk
 import tkinter as tk
 from tkinter import messagebox, ttk
-from metier import lister_terrains, lister_fichiers_a_supprimer, lister_fichiers_origin, supprimer_fichiers, restaurer_fichier
+from metier import (
+    SauvegardeErreur,
+    lister_fichiers_a_supprimer,
+    lister_fichiers_origin,
+    lister_terrains,
+    restaurer_fichiers,
+    supprimer_fichiers,
+)
 
 class Application:
     def __init__(self, root, base_dir):
@@ -201,23 +208,54 @@ class Application:
 
     def supprimer_tous_les_fichiers(self):
         terrain = self.combo_terrains.get()
-        if terrain:
-            result = supprimer_fichiers(terrain, self.base_dir)
-            self.afficher_message(result)
+        if not terrain:
+            return
+        fichiers = lister_fichiers_a_supprimer(self.base_dir, terrain)
+        if not fichiers:
+            self.afficher_message(f"Aucun fichier à supprimer pour {terrain}.")
+            return
+        if not messagebox.askyesno(
+            "Confirmer la suppression",
+            f"Supprimer {len(fichiers)} fichier(s) du terrain {terrain} ?\n\n"
+            "Ils seront d'abord sauvegardés dans Kneeboard_origin.",
+            icon="warning",
+            default="no",
+        ):
+            return
+        try:
+            resultat = supprimer_fichiers(fichiers, self.base_dir, terrain)
+        except SauvegardeErreur as e:
             self.mettre_a_jour_listes()
+            self.afficher_message("Suppression annulée, aucun fichier supprimé.", erreur=True)
+            messagebox.showerror("Suppression annulée", f"{e}\n\nAucun fichier n'a été supprimé.")
+            return
+        self.mettre_a_jour_listes()
+        self.afficher_resultat(resultat, "supprimé(s)")
 
     def restaurer_fichier_selectionne(self):
         terrain = self.combo_terrains.get()
         selected_indices = self.listbox_fichiers_a_restaurer.curselection()
         if terrain and selected_indices:
-            for i in selected_indices:
-                file_name = self.listbox_fichiers_a_restaurer.get(i)
-                restaurer_fichier(file_name, self.base_dir, terrain)
-            self.afficher_message(f"{len(selected_indices)} fichier(s) restauré(s) avec succès.")
+            fichiers = [self.listbox_fichiers_a_restaurer.get(i) for i in selected_indices]
+            resultat = restaurer_fichiers(fichiers, self.base_dir, terrain)
             self.mettre_a_jour_listes()
+            self.afficher_resultat(resultat, "restauré(s)")
 
-    def afficher_message(self, message):
-        self.label_message.config(text=message)
+    # À appeler après mettre_a_jour_listes(), qui remplace le message affiché
+    def afficher_resultat(self, resultat, action):
+        message = f"{len(resultat.reussis)} fichier(s) {action}."
+        if not resultat.echecs:
+            self.afficher_message(message)
+            return
+        message += f" {len(resultat.echecs)} échec(s)."
+        self.afficher_message(message, erreur=True)
+        details = [f"{fichier} : {erreur}" for fichier, erreur in resultat.echecs.items()]
+        if len(details) > 10:
+            details = details[:10] + [f"... et {len(details) - 10} autre(s)"]
+        messagebox.showerror("Opération incomplète", message + "\n\n" + "\n".join(details))
+
+    def afficher_message(self, message, erreur=False):
+        self.label_message.config(text=message, fg="red" if erreur else "green")
 
     def afficher_apercu_fichier(self, chemin_fichier):
         # Nettoyer l'ancien contenu

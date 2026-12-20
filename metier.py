@@ -1,5 +1,29 @@
+import filecmp
 import os
 import shutil
+from dataclasses import dataclass, field
+
+
+class SauvegardeErreur(Exception):
+    """La sauvegarde a échoué : aucun fichier n'a été supprimé."""
+
+
+@dataclass
+class Resultat:
+    reussis: list = field(default_factory=list)
+    echecs: dict = field(default_factory=dict)  # nom du fichier -> message d'erreur
+
+
+# Copie via un fichier temporaire, pour ne jamais laisser de fichier tronqué à destination
+def copier_fichier(src, dest):
+    temporaire = dest + ".tmp"
+    try:
+        shutil.copy2(src, temporaire)
+        os.replace(temporaire, dest)
+    except OSError:
+        if os.path.exists(temporaire):
+            os.remove(temporaire)
+        raise
 
 # Fonction pour récupérer les fichiers à supprimer pour un terrain donné
 def lister_fichiers_a_supprimer(base_dir, terrain):
@@ -23,30 +47,53 @@ def lister_fichiers_origin(base_dir, terrain):
         ]
     return fichiers_origin
 
-# Fonction pour restaurer un fichier du répertoire origin
-def restaurer_fichier(file_name, base_dir, terrain):
+# Fonction pour restaurer des fichiers du répertoire origin
+def restaurer_fichiers(fichiers, base_dir, terrain):
     kneeboard_origin_path = os.path.join(base_dir, terrain, "Kneeboard_origin")
     kneeboard_path = os.path.join(base_dir, terrain, "Kneeboard")
-    src = os.path.join(kneeboard_origin_path, file_name)
-    dest = os.path.join(kneeboard_path, file_name)
-    try:
-        shutil.copy(src, dest)
-        return f"Fichier {file_name} restauré avec succès !"
-    except OSError as e:
-        return f"Erreur lors de la restauration de {file_name}: {e}"
+    resultat = Resultat()
+    for fichier in fichiers:
+        try:
+            os.makedirs(kneeboard_path, exist_ok=True)
+            copier_fichier(os.path.join(kneeboard_origin_path, fichier), os.path.join(kneeboard_path, fichier))
+            resultat.reussis.append(fichier)
+        except OSError as e:
+            resultat.echecs[fichier] = str(e)
+    return resultat
 
-# Fonction pour supprimer tous les fichiers d'un terrain donné
-def supprimer_fichiers(terrain, base_dir):
-    kneeboard_path = os.path.join(base_dir, terrain, "Kneeboard")
-    if os.path.isdir(kneeboard_path):
-        for fichier in os.listdir(kneeboard_path):
-            if not fichier.startswith("04_AD"):
-                try:
-                    os.remove(os.path.join(kneeboard_path, fichier))
-                except Exception as e:
-                    return f"Erreur lors de la suppression de {fichier}: {e}"
-        return f"Tous les fichiers du terrain {terrain} ont été supprimés !"
-    return f"Le répertoire Kneeboard pour le terrain {terrain} n'existe pas."
+# Fonction pour sauvegarder un fichier dans le répertoire origin.
+# Une sauvegarde existante n'est jamais écrasée : si son contenu diffère,
+# le fichier est sauvegardé sous un autre nom, par exemple "carte (2).png".
+def sauvegarder_fichier(fichier, base_dir, terrain):
+    src = os.path.join(base_dir, terrain, "Kneeboard", fichier)
+    kneeboard_origin_path = os.path.join(base_dir, terrain, "Kneeboard_origin")
+    os.makedirs(kneeboard_origin_path, exist_ok=True)
+    nom, extension = os.path.splitext(fichier)
+    dest = os.path.join(kneeboard_origin_path, fichier)
+    numero = 2
+    while os.path.exists(dest):
+        if os.path.isfile(dest) and filecmp.cmp(src, dest, shallow=False):
+            return
+        dest = os.path.join(kneeboard_origin_path, f"{nom} ({numero}){extension}")
+        numero += 1
+    copier_fichier(src, dest)
+
+# Fonction pour supprimer des fichiers d'un terrain, après les avoir tous sauvegardés
+def supprimer_fichiers(fichiers, base_dir, terrain):
+    for fichier in fichiers:
+        try:
+            sauvegarder_fichier(fichier, base_dir, terrain)
+        except OSError as e:
+            raise SauvegardeErreur(f"Sauvegarde de {fichier} impossible : {e}") from e
+
+    resultat = Resultat()
+    for fichier in fichiers:
+        try:
+            os.remove(os.path.join(base_dir, terrain, "Kneeboard", fichier))
+            resultat.reussis.append(fichier)
+        except OSError as e:
+            resultat.echecs[fichier] = str(e)
+    return resultat
 
 # Fonction pour lister tous les terrains
 def lister_terrains(base_dir):
