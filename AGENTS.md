@@ -1,0 +1,52 @@
+# Règles pour les agents
+
+Ces règles s'appliquent à tout agent (Claude Code, Codex, Copilot…) qui travaille sur ce dépôt.
+
+## Le projet
+
+Application Tkinter pour Windows qui nettoie et restaure les kneeboards des terrains de DCS World.
+
+- `metier.py` : opérations sur les fichiers, sans dépendance à Tkinter
+- `affichage.py` : interface Tkinter
+- `tests/` : tests `pytest`
+- `CleanKneeboard.spec` : seule configuration PyInstaller, utilisée par `build.bat` et par GitHub Actions
+
+Le développement se fait sous Linux/WSL. L'exe Windows est généré uniquement par GitHub Actions (`.github/workflows/build.yml`).
+
+## Langue
+
+Tout est en français : identifiants, commentaires, messages de l'interface, messages de commit, issues et pull requests.
+
+## Sécurité des fichiers de l'utilisateur
+
+L'application agit sur l'installation DCS réelle de l'utilisateur. Une erreur peut faire perdre des fichiers.
+
+- Ne jamais supprimer un fichier de `Kneeboard` sans l'avoir sauvegardé dans `Kneeboard_origin`.
+- Ne jamais écraser une sauvegarde existante dans `Kneeboard_origin`.
+- Ne jamais lancer l'application ni un test sur un vrai dossier DCS : les tests utilisent `tmp_path`.
+- Les fiches dont le nom commence par `04_AD` sont conservées lors de la suppression.
+
+## Tests
+
+- `python -m pytest` doit passer avant tout commit.
+- Chaque correction de bug s'accompagne d'un test qui échoue sans la correction.
+- Les tests de l'interface sont ignorés sans affichage graphique ; ils tournent sous Windows dans GitHub Actions.
+- Ce qui n'a pas été vérifié sous Windows est signalé comme tel dans la pull request.
+
+## Git et GitHub
+
+- Ne jamais commiter directement sur `main` : créer une branche (`fix/…`, `feat/…`, `build/…`, `docs/…`) et ouvrir une pull request.
+- Une pull request référence ses issues (`Fixes #n`) et porte les mêmes labels.
+- Ne fusionner une pull request, créer un tag ou publier une release qu'à la demande explicite de l'utilisateur.
+- Tout problème trouvé et non corrigé immédiatement devient une issue, avec un label de type (`bug`, `enhancement`, `documentation`), un label de priorité (`priorité: haute`, `priorité: moyenne`, `priorité: basse`) et, si besoin, un label de domaine (`perte de données`, `interface`, `qualité`, `build`).
+- Avant de créer une issue, vérifier qu'elle n'existe pas déjà.
+
+## Fichiers
+
+- Conserver les fins de ligne existantes de chaque fichier : plusieurs fichiers Python sont en CRLF. Les `.bat` sont en CRLF et les `.sh` en LF (voir `.gitattributes`).
+- Les dépendances ont des versions fixées : celles de l'application dans `requirements.txt`, les outils de développement dans `requirements-dev.txt`.
+
+## Versions
+
+- Une version se publie en poussant un tag `vX.Y.Z` sur `main`. GitHub Actions reporte le numéro dans l'exe et publie la release.
+- `./update-exe.sh` télécharge l'exe d'une release dans le dossier Windows de l'utilisateur.
