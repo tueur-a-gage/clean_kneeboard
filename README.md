@@ -1,70 +1,54 @@
 # clean_kneeboard
-This project aims to manage Kneeboard dedicated to terrains in DCS World
 
-## Préparation de l'environnement
+Gère les kneeboards propres à chaque terrain de DCS World.
 
-### Installation python
+## Utilisation
 
-Utiliser la version fournie via Windows Store, lancer la commande `python` dans  une fenêtre `cmd` donne directement accès à la fenêtre.
+Lancer `CleanKneeboard.exe`, téléchargé depuis la page [Releases](../../releases) du dépôt. Le dossier des terrains est pour l'instant fixé à `S:\DCS World\Mods\terrains`.
 
-Créer ensuite un environnement virtuel python nommé `.venv`
+Pour le terrain sélectionné :
+
+- **Supprimer tous les fichiers** retire les fiches du dossier `Kneeboard`, sauf celles qui commencent par `04_AD`. Chaque fichier est d'abord sauvegardé dans `Kneeboard_origin` ; si une sauvegarde échoue, rien n'est supprimé.
+- **Restaurer les fichiers sélectionnés** recopie des fichiers de `Kneeboard_origin` vers `Kneeboard`.
+- **Masquer les terrains vides** cache les terrains qui n'ont rien à supprimer ni à restaurer.
+
+## Développement
+
+Le développement se fait sous Linux ou WSL. L'exe Windows est généré par GitHub Actions.
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+Les tests de l'interface sont ignorés s'il n'y a pas d'affichage graphique.
+
+## Générer l'exe
+
+### Avec GitHub Actions
+
+Chaque pull request et chaque commit sur `main` lancent les tests et génèrent l'exe sous Windows. Il se télécharge dans l'onglet **Actions**, dans la section **Artifacts** du run.
+
+Pour publier une version, créer un tag :
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+L'action reporte le numéro dans les propriétés de l'exe et publie une release contenant `CleanKneeboard.exe`.
+
+### Sous Windows
+
+```bat
 python -m venv .venv
-```
-
-### Activer le venv sous Windows / cmd
-
-```bash
 .venv\Scripts\activate
+pip install -r requirements-dev.txt
+build.bat
 ```
 
-### Activer le venv sous Windows / Powershell
+L'exe est généré dans `dist\CleanKneeboard.exe`. Sous PowerShell, l'activation se fait avec `.venv\Scripts\Activate.ps1`, après avoir autorisé les scripts une fois avec `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser`.
 
-Si vous travaillez avec **Powershell** (sous **VSCode** par exemple), par défaut l'activation via `.venv\Scripts\Activate.ps1` ne fonctionne pas car les scripts **ps1** sont désactivés par défaut.
-
-Lister les droits :
-```bash
-Get-ExecutionPolicy
-```
-
-la valeur par défaut sous Win10/11 : `Restricted`
-
-Il faut changer au moins pour `RemoteSigned` si on veut pouvoir activer le venv:
-
-```bash 
-Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
-```
-
-Puis activer le venv :
-
-```bash
-.venv\Scripts\Activate.ps1
-```
-
-### Mettre à jour pip
-
-```bash
-python.exe -m pip install --upgrade pip
-```
-
-### Installer les requirements
-
-```bash
-pip install -r requirements.txt
-```
-
-pour vérifier :
-
-```bash
-pip list
-```
-
-## Générer le fichier exécutable
-
-```bash
-pyinstaller --onefile --noconsole --add-data "metier.py;." --add-data "logo3rd.png;." gui_console.py
-copy config.ini .\dist\config.ini
-```
-
-Le fichier généré se trouve dans `./dist/
+`extract_icon.py` régénère `dcs_icon.ico` à partir de `DCS.exe`. Il ne fonctionne que sous Windows.
