@@ -1,0 +1,62 @@
+name: Build Windows
+
+# Tests et exe à chaque pull request et sur main.
+# Un tag v1.2.3 publie en plus une release contenant l'exe.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Installer les dépendances
+        run: pip install -r requirements-dev.txt
+
+      - name: Tests
+        run: python -m pytest -v
+
+      - name: Numéro de version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: python scripts/version.py "${{ github.ref_name }}"
+
+      - name: Générer l'exe
+        run: pyinstaller --clean --noconfirm CleanKneeboard.spec
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: CleanKneeboard
+          path: dist/CleanKneeboard.exe
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: CleanKneeboard
+
+      - name: Publier la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "${{ github.ref_name }}" CleanKneeboard.exe
+          --repo "${{ github.repository }}" --title "${{ github.ref_name }}" --generate-notes

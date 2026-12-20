@@ -1,2 +1,1 @@
-pillow
-pyinstaller
+pillow==13.0.0
