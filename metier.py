@@ -16,6 +16,19 @@ def est_conservee(nom):
     return nom.lower().startswith(tuple(p.lower() for p in PREFIXES_CONSERVES))
 
 
+# Dossiers d'un terrain : les fiches lues par DCS, et leur sauvegarde
+DOSSIER_KNEEBOARD = "Kneeboard"
+DOSSIER_SAUVEGARDE = "Kneeboard_origin"
+
+
+def chemin_kneeboard(base_dir, terrain):
+    return os.path.join(base_dir, terrain, DOSSIER_KNEEBOARD)
+
+
+def chemin_sauvegarde(base_dir, terrain):
+    return os.path.join(base_dir, terrain, DOSSIER_SAUVEGARDE)
+
+
 class SauvegardeErreur(Exception):
     """La sauvegarde a échoué : aucun fichier n'a été supprimé."""
 
@@ -39,7 +52,7 @@ def copier_fichier(src, dest):
 
 # Fonction pour récupérer les fichiers à supprimer pour un terrain donné
 def lister_fichiers_a_supprimer(base_dir, terrain):
-    kneeboard_path = os.path.join(base_dir, terrain, "Kneeboard")
+    kneeboard_path = chemin_kneeboard(base_dir, terrain)
     fichiers_cibles = []
     if os.path.isdir(kneeboard_path):
         fichiers_cibles = [
@@ -50,7 +63,7 @@ def lister_fichiers_a_supprimer(base_dir, terrain):
 
 # Fonction pour lister les fichiers dans le répertoire origin pour la restauration
 def lister_fichiers_origin(base_dir, terrain):
-    kneeboard_origin_path = os.path.join(base_dir, terrain, "Kneeboard_origin")
+    kneeboard_origin_path = chemin_sauvegarde(base_dir, terrain)
     fichiers_origin = []
     if os.path.isdir(kneeboard_origin_path):
         fichiers_origin = [
@@ -62,7 +75,7 @@ def lister_fichiers_origin(base_dir, terrain):
 # Fichiers sauvegardés qui ne sont pas dans Kneeboard : un fichier est soit
 # à supprimer, soit à restaurer, jamais les deux. Windows ignore la casse des noms.
 def lister_fichiers_a_restaurer(base_dir, terrain):
-    kneeboard_path = os.path.join(base_dir, terrain, "Kneeboard")
+    kneeboard_path = chemin_kneeboard(base_dir, terrain)
     presents = set()
     if os.path.isdir(kneeboard_path):
         presents = {f.lower() for f in os.listdir(kneeboard_path)}
@@ -70,8 +83,8 @@ def lister_fichiers_a_restaurer(base_dir, terrain):
 
 # Fonction pour restaurer des fichiers du répertoire origin
 def restaurer_fichiers(fichiers, base_dir, terrain):
-    kneeboard_origin_path = os.path.join(base_dir, terrain, "Kneeboard_origin")
-    kneeboard_path = os.path.join(base_dir, terrain, "Kneeboard")
+    kneeboard_origin_path = chemin_sauvegarde(base_dir, terrain)
+    kneeboard_path = chemin_kneeboard(base_dir, terrain)
     resultat = Resultat()
     for fichier in fichiers:
         try:
@@ -86,8 +99,8 @@ def restaurer_fichiers(fichiers, base_dir, terrain):
 # Une sauvegarde existante n'est jamais écrasée : si son contenu diffère,
 # le fichier est sauvegardé sous un autre nom, par exemple "carte (2).png".
 def sauvegarder_fichier(fichier, base_dir, terrain):
-    src = os.path.join(base_dir, terrain, "Kneeboard", fichier)
-    kneeboard_origin_path = os.path.join(base_dir, terrain, "Kneeboard_origin")
+    src = os.path.join(chemin_kneeboard(base_dir, terrain), fichier)
+    kneeboard_origin_path = chemin_sauvegarde(base_dir, terrain)
     os.makedirs(kneeboard_origin_path, exist_ok=True)
     nom, extension = os.path.splitext(fichier)
     dest = os.path.join(kneeboard_origin_path, fichier)
@@ -110,7 +123,7 @@ def supprimer_fichiers(fichiers, base_dir, terrain):
     resultat = Resultat()
     for fichier in fichiers:
         try:
-            os.remove(os.path.join(base_dir, terrain, "Kneeboard", fichier))
+            os.remove(os.path.join(chemin_kneeboard(base_dir, terrain), fichier))
             resultat.reussis.append(fichier)
         except OSError as e:
             resultat.echecs[fichier] = str(e)

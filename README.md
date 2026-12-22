@@ -2,6 +2,8 @@
 
 Gère les kneeboards propres à chaque terrain de DCS World.
 
+Un mod manager peut ajouter dans DCS des kneeboards qui remplacent ceux des terrains, par exemple les fiches du [mod de Minsk](https://www.digitalcombatsimulator.com/en/files/3312200/). Il sait ajouter des fichiers mais pas en retirer : les fiches d'origine de DCS restent mélangées aux nouvelles. clean_kneeboard retire les fiches de DCS, en les sauvegardant, et conserve celles des mods.
+
 ## Utilisation
 
 Lancer `CleanKneeboard.exe`, téléchargé depuis la page [Releases](../../releases) du dépôt.
@@ -16,6 +18,18 @@ Pour le terrain sélectionné :
 - Un fichier apparaît dans une seule liste : « Fichiers à restaurer » ne montre que les sauvegardes absentes de `Kneeboard`. Un fichier restauré passe donc dans la liste de gauche.
 - L'aperçu montre le fichier sélectionné : sélectionner un fichier dans une liste désélectionne l'autre.
 - **Masquer les terrains vides** cache les terrains qui n'ont rien à supprimer ni à restaurer.
+
+## Le dossier `Kneeboard_origin`
+
+Chaque terrain a un dossier `Kneeboard`, que DCS lit, et un dossier `Kneeboard_origin`, créé par l'application à côté du premier. Avant d'être supprimée de `Kneeboard`, une fiche est copiée dans `Kneeboard_origin`. C'est la seule copie des fiches d'origine de DCS : il ne faut pas supprimer ce dossier.
+
+Une sauvegarde n'est jamais écrasée. Si une fiche du même nom, mais au contenu différent, est déjà sauvegardée, la nouvelle copie prend un autre nom, par exemple `carte (2).png`.
+
+La restauration recopie les fiches de `Kneeboard_origin` vers `Kneeboard` et laisse la sauvegarde en place.
+
+## Lancer depuis les sources
+
+Sous Windows, avec Python 3 et les dépendances installées (`py -3 -m pip install -r requirements.txt`), `CleanKneeboard.bat` lance l'application.
 
 ## Développement
 
