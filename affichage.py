@@ -6,7 +6,7 @@ from config import charger_dossier, enregistrer_dossier
 from metier import (
     SauvegardeErreur,
     lister_fichiers_a_supprimer,
-    lister_fichiers_origin,
+    lister_fichiers_a_restaurer,
     lister_terrains,
     terrain_vide,
     trouver_dossier_terrains,
@@ -201,7 +201,7 @@ class Application:
 
         for fichier in lister_fichiers_a_supprimer(self.base_dir, terrain):
             self.listbox_fichiers_a_supprimer.insert(tk.END, fichier)
-        for fichier in lister_fichiers_origin(self.base_dir, terrain):
+        for fichier in lister_fichiers_a_restaurer(self.base_dir, terrain):
             self.listbox_fichiers_a_restaurer.insert(tk.END, fichier)
         self.afficher_message(f"Fichiers à restaurer pour {terrain}")
 
@@ -312,14 +312,13 @@ class Application:
         terrain = self.combo_terrains.get()
         if not terrain:
             return
-        fichiers = lister_fichiers_origin(self.base_dir, terrain)
+        fichiers = lister_fichiers_a_restaurer(self.base_dir, terrain)
         if not fichiers:
             self.afficher_message(f"Aucun fichier à restaurer pour {terrain}.")
             return
         if not messagebox.askyesno(
             "Confirmer la restauration",
-            f"Restaurer {len(fichiers)} fichier(s) dans le Kneeboard du terrain {terrain} ?\n\n"
-            "Un fichier du même nom déjà présent dans Kneeboard sera remplacé.",
+            f"Restaurer {len(fichiers)} fichier(s) dans le Kneeboard du terrain {terrain} ?",
             default="no",
         ):
             return
@@ -368,20 +367,19 @@ class Application:
             tk.Label(self.frame_apercu, text="Seuls les fichiers PNG et JPEG sont supportés.").pack()
 
     def on_selection_fichier_restaurer(self, event):
-        terrain = self.combo_terrains.get()
-        selected = self.listbox_fichiers_a_restaurer.curselection()
-        if selected:
-            filename = self.listbox_fichiers_a_restaurer.get(selected[0])
-            chemin = os.path.join(self.base_dir, terrain, "Kneeboard_origin", filename)
-            self.afficher_apercu_fichier(chemin)
+        self.selection_changee(self.listbox_fichiers_a_restaurer, self.listbox_fichiers_a_supprimer, "Kneeboard_origin")
 
     def on_selection_fichier_supprimer(self, event):
-        terrain = self.combo_terrains.get()
-        selected = self.listbox_fichiers_a_supprimer.curselection()
-        if selected:
-            filename = self.listbox_fichiers_a_supprimer.get(selected[0])
-            chemin = os.path.join(self.base_dir, terrain, "Kneeboard", filename)
-            self.afficher_apercu_fichier(chemin)
+        self.selection_changee(self.listbox_fichiers_a_supprimer, self.listbox_fichiers_a_restaurer, "Kneeboard")
+
+    # L'aperçu montre le fichier sélectionné : sélectionner dans une liste vide l'autre
+    def selection_changee(self, listbox, autre_listbox, dossier):
+        selected = listbox.curselection()
+        if not selected:
+            return
+        autre_listbox.selection_clear(0, tk.END)
+        filename = listbox.get(selected[0])
+        self.afficher_apercu_fichier(os.path.join(self.base_dir, self.combo_terrains.get(), dossier, filename))
 
 if __name__ == "__main__":
     # Création de la fenêtre principale

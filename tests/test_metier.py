@@ -136,3 +136,41 @@ def test_listes_triees_sans_tenir_compte_de_la_casse(tmp_path, monkeypatch, doss
         (chemin / nom).write_text(nom)
     monkeypatch.setattr(metier.os, "listdir", lambda d: ["c.png", "B.png", "a.png"])
     assert lister(str(tmp_path), TERRAIN) == ["a.png", "B.png", "c.png"]
+
+
+# Un fichier est soit à supprimer, soit à restaurer : une sauvegarde déjà
+# présente dans Kneeboard n'est plus à restaurer (Windows ignore la casse)
+def test_fichiers_a_restaurer_absents_du_kneeboard(tmp_path, kneeboard, origin):
+    origin.mkdir()
+    for nom in ("A.PNG", "c.png", "04_AD_base.png"):
+        (origin / nom).write_text(nom)
+    assert metier.lister_fichiers_a_restaurer(str(tmp_path), TERRAIN) == ["c.png"]
+
+
+def test_fichiers_a_restaurer_sans_kneeboard(tmp_path, origin):
+    origin.mkdir(parents=True)
+    (origin / "a.png").write_text("a")
+    assert metier.lister_fichiers_a_restaurer(str(tmp_path), TERRAIN) == ["a.png"]
+
+
+def test_un_fichier_n_est_jamais_dans_les_deux_listes(tmp_path, kneeboard):
+    base_dir = str(tmp_path)
+    supprimer_tout(base_dir)
+    assert metier.lister_fichiers_a_restaurer(base_dir, TERRAIN) == ["a.png", "b.png"]
+    metier.restaurer_fichiers(["a.png"], base_dir, TERRAIN)
+    assert metier.lister_fichiers_a_supprimer(base_dir, TERRAIN) == ["a.png"]
+    assert metier.lister_fichiers_a_restaurer(base_dir, TERRAIN) == ["b.png"]
+
+
+def test_terrain_dont_tout_est_restaure_n_est_pas_vide(tmp_path, kneeboard):
+    supprimer_tout(str(tmp_path))
+    metier.restaurer_fichiers(["a.png", "b.png"], str(tmp_path), TERRAIN)
+    assert not metier.terrain_vide(str(tmp_path), TERRAIN)
+
+
+def test_terrain_vide_si_seules_les_fiches_conservees_sont_sauvegardees(tmp_path, kneeboard, origin):
+    for nom in ("a.png", "b.png"):
+        (kneeboard / nom).unlink()
+    origin.mkdir()
+    (origin / "04_AD_base.png").write_text("04_AD")
+    assert metier.terrain_vide(str(tmp_path), TERRAIN)

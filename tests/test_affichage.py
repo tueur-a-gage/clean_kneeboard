@@ -144,12 +144,53 @@ def test_apercu_des_formats_acceptes(creer_app, tmp_path, nom):
     assert app.apercu_img is not None
 
 
-def test_chaque_liste_garde_sa_selection(creer_app):
-    app = creer_app("A/Kneeboard/a.png", "A/Kneeboard_origin/o.png", terrains=["A"])
-    app.listbox_fichiers_a_supprimer.selection_set(0)
-    app.listbox_fichiers_a_restaurer.selection_set(0)
+# Comme un clic : Tk ne livre pas <<ListboxSelect>> à une fenêtre cachée,
+# on appelle donc la méthode liée à la liste
+def selectionner(app, listbox, index):
+    listbox.selection_clear(0, tk.END)
+    listbox.selection_set(index)
+    if listbox is app.listbox_fichiers_a_supprimer:
+        app.on_selection_fichier_supprimer(None)
+    else:
+        app.on_selection_fichier_restaurer(None)
+
+
+# L'aperçu montre le fichier sélectionné : une seule liste a une sélection à la fois
+def test_selectionner_dans_une_liste_vide_l_autre(creer_app, tmp_path):
+    app = creer_app(terrains=["A"])
+    creer_image(tmp_path / "A/Kneeboard/a.png", (10, 20))
+    creer_image(tmp_path / "A/Kneeboard_origin/o.png", (20, 10))
+    app.mettre_a_jour_listes()
+    gauche, droite = app.listbox_fichiers_a_supprimer, app.listbox_fichiers_a_restaurer
+
+    selectionner(app, gauche, 0)
+    assert (gauche.curselection(), droite.curselection()) == ((0,), ())
+    assert app.apercu_img.width() < app.apercu_img.height()
+
+    selectionner(app, droite, 0)
+    assert (gauche.curselection(), droite.curselection()) == ((), (0,))
+    assert app.apercu_img.width() > app.apercu_img.height()
+
+    selectionner(app, gauche, 0)
+    assert (gauche.curselection(), droite.curselection()) == ((0,), ())
+
+
+# La sélection ne disparaît pas quand on clique ailleurs, par exemple sur un bouton
+def test_la_selection_ne_depend_pas_du_presse_papiers(creer_app, root):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    selectionner(app, app.listbox_fichiers_a_supprimer, 0)
+    entree = tk.Entry(root)
+    entree.insert(0, "texte")
+    entree.selection_range(0, tk.END)
+    root.update()
     assert app.listbox_fichiers_a_supprimer.curselection() == (0,)
-    assert app.listbox_fichiers_a_restaurer.curselection() == (0,)
+
+
+def test_fichier_restaure_quitte_la_liste_de_droite(creer_app, tmp_path):
+    app = creer_app("A/Kneeboard_origin/a.png", "A/Kneeboard_origin/b.png", terrains=["A"])
+    selectionner(app, app.listbox_fichiers_a_restaurer, 0)
+    app.restaurer_fichier_selectionne()
+    assert etat(app) == ("A", ("a.png",), ("b.png",))
 
 
 def test_supprimer_la_selection(creer_app, tmp_path, monkeypatch):
