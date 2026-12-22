@@ -4,6 +4,18 @@ import shutil
 from dataclasses import dataclass, field
 
 
+# Préfixes des fiches ajoutées par les mods de kneeboards : elles sont conservées
+# lors de la suppression. Un préfixe par mod :
+# - 04_AD_Day : mod de Minsk, fiches de jour (www.digitalcombatsimulator.com/en/files/3312200/)
+PREFIXES_CONSERVES = ("04_AD_Day",)
+
+
+# Une fiche est conservée si son nom commence par un des préfixes, sans tenir
+# compte de la casse comme Windows
+def est_conservee(nom):
+    return nom.lower().startswith(tuple(p.lower() for p in PREFIXES_CONSERVES))
+
+
 class SauvegardeErreur(Exception):
     """La sauvegarde a échoué : aucun fichier n'a été supprimé."""
 
@@ -32,7 +44,7 @@ def lister_fichiers_a_supprimer(base_dir, terrain):
     if os.path.isdir(kneeboard_path):
         fichiers_cibles = [
             f for f in os.listdir(kneeboard_path)
-            if not f.startswith("04_AD") and os.path.isfile(os.path.join(kneeboard_path, f))
+            if not est_conservee(f) and os.path.isfile(os.path.join(kneeboard_path, f))
         ]
     return sorted(fichiers_cibles, key=str.lower)
 

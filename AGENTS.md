@@ -24,7 +24,7 @@ L'application agit sur l'installation DCS réelle de l'utilisateur. Une erreur p
 - Ne jamais supprimer un fichier de `Kneeboard` sans l'avoir sauvegardé dans `Kneeboard_origin`.
 - Ne jamais écraser une sauvegarde existante dans `Kneeboard_origin`.
 - Ne jamais lancer l'application ni un test sur un vrai dossier DCS : les tests utilisent `tmp_path`.
-- Les fiches dont le nom commence par `04_AD` sont conservées lors de la suppression.
+- Les fiches des mods, dont le nom commence par un des préfixes de `PREFIXES_CONSERVES` (`metier.py`), sont conservées lors de la suppression.
 
 ## Tests
 

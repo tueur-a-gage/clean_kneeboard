@@ -57,7 +57,7 @@ def test_terrain_sans_sauvegarde_reste_visible(creer_app):
 
 
 def test_listes_du_terrain_selectionne_quand_le_filtre_en_change(creer_app):
-    app = creer_app("A/Kneeboard/04_AD_a.png", "B/Kneeboard/b.png", terrains=["A", "B"])
+    app = creer_app("A/Kneeboard/04_AD_Day_a.png", "B/Kneeboard/b.png", terrains=["A", "B"])
     assert choix(app) == ("B",)
     assert etat(app) == ("B", ("b.png",), ())
 
@@ -200,12 +200,12 @@ def test_fichier_restaure_quitte_la_liste_de_droite(creer_app, tmp_path):
 
 
 def test_supprimer_la_selection(creer_app, tmp_path):
-    app = creer_app("A/Kneeboard/04_AD_x.png", "A/Kneeboard/a.png", "A/Kneeboard/b.png", "A/Kneeboard/c.png",
+    app = creer_app("A/Kneeboard/04_AD_Day_x.png", "A/Kneeboard/a.png", "A/Kneeboard/b.png", "A/Kneeboard/c.png",
                     terrains=["A"])
     app.listbox_fichiers_a_supprimer.selection_set(0)
     app.listbox_fichiers_a_supprimer.selection_set(2)
     app.supprimer_selection()
-    assert sorted(p.name for p in (tmp_path / "A/Kneeboard").iterdir()) == ["04_AD_x.png", "b.png"]
+    assert sorted(p.name for p in (tmp_path / "A/Kneeboard").iterdir()) == ["04_AD_Day_x.png", "b.png"]
     assert sorted(p.name for p in (tmp_path / "A/Kneeboard_origin").iterdir()) == ["a.png", "c.png"]
     assert etat(app) == ("A", ("b.png",), ("a.png", "c.png"))
 
@@ -217,8 +217,8 @@ def test_supprimer_la_selection_sans_selection(creer_app, tmp_path):
 
 
 def test_tout_restaurer(creer_app, tmp_path):
-    app = creer_app("A/Kneeboard/04_AD_x.png", "A/Kneeboard_origin/a.png", "A/Kneeboard_origin/b.png",
+    app = creer_app("A/Kneeboard/04_AD_Day_x.png", "A/Kneeboard_origin/a.png", "A/Kneeboard_origin/b.png",
                     terrains=["A"])
     app.restaurer_tous_les_fichiers()
-    assert sorted(p.name for p in (tmp_path / "A/Kneeboard").iterdir()) == ["04_AD_x.png", "a.png", "b.png"]
+    assert sorted(p.name for p in (tmp_path / "A/Kneeboard").iterdir()) == ["04_AD_Day_x.png", "a.png", "b.png"]
     assert "2 fichier(s) restauré(s)" in app.label_message.cget("text")

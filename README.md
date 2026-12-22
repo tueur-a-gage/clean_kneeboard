@@ -10,7 +10,7 @@ Le dossier des terrains est par défaut `S:\DCS World\Mods\terrains`. S'il n'exi
 
 Pour le terrain sélectionné :
 
-- **Supprimer tous les fichiers** retire les fiches du dossier `Kneeboard`, sauf celles qui commencent par `04_AD`. Chaque fichier est d'abord sauvegardé dans `Kneeboard_origin` ; si une sauvegarde échoue, rien n'est supprimé.
+- **Supprimer tous les fichiers** retire les fiches du dossier `Kneeboard`, sauf celles des mods de kneeboards : aujourd'hui les fiches de jour du [mod de Minsk](https://www.digitalcombatsimulator.com/en/files/3312200/), qui commencent par `04_AD_Day`. Pour conserver les fiches d'un autre mod, ajouter son préfixe à `PREFIXES_CONSERVES` dans `metier.py`. Chaque fichier est d'abord sauvegardé dans `Kneeboard_origin` ; si une sauvegarde échoue, rien n'est supprimé.
 - **Supprimer la sélection** fait de même, seulement pour les fichiers sélectionnés dans la liste.
 - **Restaurer la sélection** recopie les fichiers sélectionnés de `Kneeboard_origin` vers `Kneeboard`, et **Tout restaurer** les recopie tous.
 - Un fichier apparaît dans une seule liste : « Fichiers à restaurer » ne montre que les sauvegardes absentes de `Kneeboard`. Un fichier restauré passe donc dans la liste de gauche.
