@@ -11,7 +11,7 @@ TERRAIN = "Caucasus"
 def kneeboard(tmp_path):
     dossier = tmp_path / TERRAIN / "Kneeboard"
     dossier.mkdir(parents=True)
-    for nom in ("04_AD_base.png", "a.png", "b.png"):
+    for nom in ("04_AD_Day_base.png", "a.png", "b.png"):
         (dossier / nom).write_text(f"contenu {nom}")
     return dossier
 
@@ -34,7 +34,7 @@ def test_suppression_sauvegarde_et_conserve_les_04_ad(tmp_path, kneeboard, origi
     resultat = supprimer_tout(tmp_path)
     assert sorted(resultat.reussis) == ["a.png", "b.png"]
     assert resultat.echecs == {}
-    assert noms(kneeboard) == ["04_AD_base.png"]
+    assert noms(kneeboard) == ["04_AD_Day_base.png"]
     assert noms(origin) == ["a.png", "b.png"]
 
 
@@ -47,7 +47,7 @@ def test_suppression_puis_restauration_redonne_le_contenu(tmp_path, kneeboard):
 def test_suppression_ignore_les_sous_dossiers(tmp_path, kneeboard):
     (kneeboard / "0sub").mkdir()
     assert supprimer_tout(tmp_path).echecs == {}
-    assert noms(kneeboard) == ["04_AD_base.png", "0sub"]
+    assert noms(kneeboard) == ["04_AD_Day_base.png", "0sub"]
 
 
 def test_sauvegarde_differente_jamais_ecrasee(tmp_path, kneeboard, origin):
@@ -78,7 +78,7 @@ def test_echec_de_sauvegarde_annule_la_suppression(tmp_path, kneeboard, origin, 
     monkeypatch.setattr(metier.shutil, "copy2", copie_partielle)
     with pytest.raises(metier.SauvegardeErreur, match="b.png"):
         supprimer_tout(tmp_path)
-    assert noms(kneeboard) == ["04_AD_base.png", "a.png", "b.png"]
+    assert noms(kneeboard) == ["04_AD_Day_base.png", "a.png", "b.png"]
     assert "b.png" not in noms(origin)
     assert not [nom for nom in noms(origin) if nom.endswith(".tmp")]
 
@@ -95,7 +95,7 @@ def test_suppression_continue_apres_une_erreur(tmp_path, kneeboard, monkeypatch)
     resultat = supprimer_tout(tmp_path)
     assert resultat.reussis == ["b.png"]
     assert list(resultat.echecs) == ["a.png"]
-    assert noms(kneeboard) == ["04_AD_base.png", "a.png"]
+    assert noms(kneeboard) == ["04_AD_Day_base.png", "a.png"]
 
 
 def test_restauration_cree_kneeboard_et_signale_les_echecs(tmp_path, origin):
@@ -142,7 +142,7 @@ def test_listes_triees_sans_tenir_compte_de_la_casse(tmp_path, monkeypatch, doss
 # présente dans Kneeboard n'est plus à restaurer (Windows ignore la casse)
 def test_fichiers_a_restaurer_absents_du_kneeboard(tmp_path, kneeboard, origin):
     origin.mkdir()
-    for nom in ("A.PNG", "c.png", "04_AD_base.png"):
+    for nom in ("A.PNG", "c.png", "04_AD_Day_base.png"):
         (origin / nom).write_text(nom)
     assert metier.lister_fichiers_a_restaurer(str(tmp_path), TERRAIN) == ["c.png"]
 
@@ -172,5 +172,28 @@ def test_terrain_vide_si_seules_les_fiches_conservees_sont_sauvegardees(tmp_path
     for nom in ("a.png", "b.png"):
         (kneeboard / nom).unlink()
     origin.mkdir()
-    (origin / "04_AD_base.png").write_text("04_AD")
+    (origin / "04_AD_Day_base.png").write_text("04_AD")
     assert metier.terrain_vide(str(tmp_path), TERRAIN)
+
+
+# Fiches des mods de kneeboards, conservées : 04_AD_Day pour le mod de Minsk
+@pytest.mark.parametrize("nom, conservee", [
+    ("04_AD_Day_Caucasus_01.png", True),
+    ("04_ad_day_caucasus_01.png", True),   # Windows ignore la casse
+    ("04_AD_Night_Caucasus_01.png", False),
+    ("04_GND_UG5X_Kobuleti.png", False),
+    ("Nellis_AFB_01.png", False),
+])
+def test_fiches_conservees(nom, conservee):
+    assert metier.est_conservee(nom) == conservee
+
+
+def test_seules_les_fiches_conservees_restent(tmp_path, kneeboard):
+    (kneeboard / "04_AD_Night_x.png").write_text("nuit")
+    assert metier.lister_fichiers_a_supprimer(str(tmp_path), TERRAIN) == ["04_AD_Night_x.png", "a.png", "b.png"]
+
+
+def test_plusieurs_prefixes_conserves(tmp_path, kneeboard, monkeypatch):
+    monkeypatch.setattr(metier, "PREFIXES_CONSERVES", ("04_AD_Day", "MOD2_"))
+    (kneeboard / "MOD2_carte.png").write_text("mod 2")
+    assert metier.lister_fichiers_a_supprimer(str(tmp_path), TERRAIN) == ["a.png", "b.png"]
