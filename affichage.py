@@ -279,16 +279,8 @@ class Application:
             return
         self.supprimer(terrain, fichiers)
 
-    # Demande confirmation, sauvegarde puis supprime les fichiers du terrain
+    # Sauvegarde puis supprime les fichiers du terrain
     def supprimer(self, terrain, fichiers):
-        if not messagebox.askyesno(
-            "Confirmer la suppression",
-            f"Supprimer {len(fichiers)} fichier(s) du terrain {terrain} ?\n\n"
-            "Ils seront d'abord sauvegardés dans Kneeboard_origin.",
-            icon="warning",
-            default="no",
-        ):
-            return
         try:
             resultat = supprimer_fichiers(fichiers, self.base_dir, terrain)
         except SauvegardeErreur as e:
@@ -315,12 +307,6 @@ class Application:
         fichiers = lister_fichiers_a_restaurer(self.base_dir, terrain)
         if not fichiers:
             self.afficher_message(f"Aucun fichier à restaurer pour {terrain}.")
-            return
-        if not messagebox.askyesno(
-            "Confirmer la restauration",
-            f"Restaurer {len(fichiers)} fichier(s) dans le Kneeboard du terrain {terrain} ?",
-            default="no",
-        ):
             return
         resultat = restaurer_fichiers(fichiers, self.base_dir, terrain)
         self.mettre_a_jour_listes()

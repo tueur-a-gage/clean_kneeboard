@@ -16,6 +16,13 @@ def root():
     fenetre.destroy()
 
 
+# Les suppressions et restaurations se font sans demander de confirmation
+@pytest.fixture(autouse=True)
+def sans_confirmation(monkeypatch):
+    monkeypatch.setattr(affichage.messagebox, "askyesno",
+                        lambda *args, **kwargs: pytest.fail("confirmation demandée"))
+
+
 @pytest.fixture
 def creer_app(root, tmp_path, monkeypatch):
     def creer(*fichiers, terrains):
@@ -64,9 +71,8 @@ def test_listes_du_terrain_selectionne_quand_le_filtre_en_change(creer_app):
     assert etat(app) == ("B", ("b.png",), ())
 
 
-def test_la_suppression_porte_sur_les_fichiers_affiches(creer_app, tmp_path, monkeypatch):
+def test_la_suppression_porte_sur_les_fichiers_affiches(creer_app, tmp_path):
     app = creer_app("A/Kneeboard/a.png", "B/Kneeboard/b.png", "B/Kneeboard_origin/b0.png", terrains=["A", "B"])
-    monkeypatch.setattr(affichage.messagebox, "askyesno", lambda *args, **kwargs: True)
     app.supprimer_tous_les_fichiers()
     assert not (tmp_path / "A/Kneeboard/a.png").exists()
     assert (tmp_path / "B/Kneeboard/b.png").exists()
@@ -193,10 +199,9 @@ def test_fichier_restaure_quitte_la_liste_de_droite(creer_app, tmp_path):
     assert etat(app) == ("A", ("a.png",), ("b.png",))
 
 
-def test_supprimer_la_selection(creer_app, tmp_path, monkeypatch):
+def test_supprimer_la_selection(creer_app, tmp_path):
     app = creer_app("A/Kneeboard/04_AD_x.png", "A/Kneeboard/a.png", "A/Kneeboard/b.png", "A/Kneeboard/c.png",
                     terrains=["A"])
-    monkeypatch.setattr(affichage.messagebox, "askyesno", lambda *args, **kwargs: True)
     app.listbox_fichiers_a_supprimer.selection_set(0)
     app.listbox_fichiers_a_supprimer.selection_set(2)
     app.supprimer_selection()
@@ -205,33 +210,15 @@ def test_supprimer_la_selection(creer_app, tmp_path, monkeypatch):
     assert etat(app) == ("A", ("b.png",), ("a.png", "c.png"))
 
 
-def test_supprimer_la_selection_sans_selection(creer_app, tmp_path, monkeypatch):
+def test_supprimer_la_selection_sans_selection(creer_app, tmp_path):
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
-    monkeypatch.setattr(affichage.messagebox, "askyesno", lambda *args, **kwargs: pytest.fail("pas de question"))
     app.supprimer_selection()
     assert (tmp_path / "A/Kneeboard/a.png").exists()
 
 
-def test_suppression_refusee(creer_app, tmp_path, monkeypatch):
-    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
-    monkeypatch.setattr(affichage.messagebox, "askyesno", lambda *args, **kwargs: False)
-    app.listbox_fichiers_a_supprimer.selection_set(0)
-    app.supprimer_selection()
-    assert (tmp_path / "A/Kneeboard/a.png").exists()
-    assert not (tmp_path / "A/Kneeboard_origin").exists()
-
-
-def test_tout_restaurer(creer_app, tmp_path, monkeypatch):
+def test_tout_restaurer(creer_app, tmp_path):
     app = creer_app("A/Kneeboard/04_AD_x.png", "A/Kneeboard_origin/a.png", "A/Kneeboard_origin/b.png",
                     terrains=["A"])
-    monkeypatch.setattr(affichage.messagebox, "askyesno", lambda *args, **kwargs: True)
     app.restaurer_tous_les_fichiers()
     assert sorted(p.name for p in (tmp_path / "A/Kneeboard").iterdir()) == ["04_AD_x.png", "a.png", "b.png"]
     assert "2 fichier(s) restauré(s)" in app.label_message.cget("text")
-
-
-def test_tout_restaurer_refuse(creer_app, tmp_path, monkeypatch):
-    app = creer_app("A/Kneeboard_origin/a.png", terrains=["A"])
-    monkeypatch.setattr(affichage.messagebox, "askyesno", lambda *args, **kwargs: False)
-    app.restaurer_tous_les_fichiers()
-    assert not (tmp_path / "A/Kneeboard").exists()
