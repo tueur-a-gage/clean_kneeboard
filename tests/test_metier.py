@@ -122,3 +122,17 @@ def test_dossier_installation_dcs_mene_a_mods_terrains(tmp_path):
     (tmp_path / "Mods" / "terrains").mkdir(parents=True)
     assert metier.trouver_dossier_terrains(str(tmp_path)) == str(tmp_path / "Mods" / "terrains")
     assert metier.trouver_dossier_terrains(str(tmp_path / "Mods")) == str(tmp_path / "Mods")
+
+
+# os.listdir ne trie pas : sous Linux, l'ordre dépend du système de fichiers
+@pytest.mark.parametrize("dossier, lister", [
+    ("Kneeboard", metier.lister_fichiers_a_supprimer),
+    ("Kneeboard_origin", metier.lister_fichiers_origin),
+])
+def test_listes_triees_sans_tenir_compte_de_la_casse(tmp_path, monkeypatch, dossier, lister):
+    chemin = tmp_path / TERRAIN / dossier
+    chemin.mkdir(parents=True)
+    for nom in ("c.png", "B.png", "a.png"):
+        (chemin / nom).write_text(nom)
+    monkeypatch.setattr(metier.os, "listdir", lambda d: ["c.png", "B.png", "a.png"])
+    assert lister(str(tmp_path), TERRAIN) == ["a.png", "B.png", "c.png"]

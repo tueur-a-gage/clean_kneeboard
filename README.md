@@ -11,7 +11,8 @@ Le dossier des terrains est par défaut `S:\DCS World\Mods\terrains`. S'il n'exi
 Pour le terrain sélectionné :
 
 - **Supprimer tous les fichiers** retire les fiches du dossier `Kneeboard`, sauf celles qui commencent par `04_AD`. Chaque fichier est d'abord sauvegardé dans `Kneeboard_origin` ; si une sauvegarde échoue, rien n'est supprimé.
-- **Restaurer les fichiers sélectionnés** recopie des fichiers de `Kneeboard_origin` vers `Kneeboard`.
+- **Supprimer la sélection** fait de même, seulement pour les fichiers sélectionnés dans la liste.
+- **Restaurer la sélection** recopie les fichiers sélectionnés de `Kneeboard_origin` vers `Kneeboard`, et **Tout restaurer** les recopie tous. Un fichier du même nom déjà présent dans `Kneeboard` est remplacé.
 - **Masquer les terrains vides** cache les terrains qui n'ont rien à supprimer ni à restaurer.
 
 ## Développement

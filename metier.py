@@ -34,7 +34,7 @@ def lister_fichiers_a_supprimer(base_dir, terrain):
             f for f in os.listdir(kneeboard_path)
             if not f.startswith("04_AD") and os.path.isfile(os.path.join(kneeboard_path, f))
         ]
-    return fichiers_cibles
+    return sorted(fichiers_cibles, key=str.lower)
 
 # Fonction pour lister les fichiers dans le répertoire origin pour la restauration
 def lister_fichiers_origin(base_dir, terrain):
@@ -45,7 +45,7 @@ def lister_fichiers_origin(base_dir, terrain):
             f for f in os.listdir(kneeboard_origin_path)
             if os.path.isfile(os.path.join(kneeboard_origin_path, f))
         ]
-    return fichiers_origin
+    return sorted(fichiers_origin, key=str.lower)
 
 # Fonction pour restaurer des fichiers du répertoire origin
 def restaurer_fichiers(fichiers, base_dir, terrain):
