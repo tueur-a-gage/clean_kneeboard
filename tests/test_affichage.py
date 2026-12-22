@@ -222,3 +222,72 @@ def test_tout_restaurer(creer_app, tmp_path):
     app.restaurer_tous_les_fichiers()
     assert sorted(p.name for p in (tmp_path / "A/Kneeboard").iterdir()) == ["04_AD_Day_x.png", "a.png", "b.png"]
     assert "2 fichier(s) restauré(s)" in app.label_message.cget("text")
+
+def couleur(widget, option):
+    return widget.cget(option).lower()
+
+
+@pytest.mark.parametrize("nom", ["Pavillon noir", "Or et ivoire", "Bronze"])
+def test_theme_applique_aux_widgets(creer_app, nom):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    app.appliquer_theme(nom)
+    palette = affichage.THEMES[nom]
+    liste = app.listbox_fichiers_a_supprimer
+    assert couleur(app.root, "background") == palette["fond"]
+    assert (couleur(liste, "background"), couleur(liste, "foreground")) == (palette["surface"], palette["texte"])
+    assert couleur(liste, "selectbackground") == palette["selection"]
+    assert couleur(app.label_titre, "foreground") == palette["titre"]
+    assert couleur(app.button_dossier, "background") == palette["bouton"]
+    assert couleur(app.check_terrains_vides, "selectcolor") == palette["surface"]
+
+
+def test_theme_applique_aux_widgets_crees_ensuite(creer_app, tmp_path):
+    app = creer_app("A/Kneeboard/notes.txt", terrains=["A"])
+    app.appliquer_theme("Bronze")
+    app.afficher_apercu_fichier(str(tmp_path / "A/Kneeboard/notes.txt"))
+    message = app.frame_apercu.winfo_children()[0]
+    assert couleur(message, "background") == affichage.THEMES["Bronze"]["fond"]
+    app.mettre_a_jour_listes()
+    assert couleur(app.label_apercu, "foreground") == affichage.THEMES["Bronze"]["texte"]
+
+
+def test_couleurs_des_messages_selon_le_theme(creer_app):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    app.appliquer_theme("Or et ivoire")
+    app.afficher_message("erreur", erreur=True)
+    assert couleur(app.label_message, "foreground") == affichage.THEMES["Or et ivoire"]["erreur"]
+    # Le message affiché change de couleur avec le thème
+    app.appliquer_theme("Bronze")
+    assert couleur(app.label_message, "foreground") == affichage.THEMES["Bronze"]["erreur"]
+    app.afficher_message("ok")
+    assert couleur(app.label_message, "foreground") == affichage.THEMES["Bronze"]["succes"]
+
+
+def test_retour_au_theme_classique(creer_app):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    liste = app.listbox_fichiers_a_supprimer
+    avant = (couleur(app.root, "background"), couleur(liste, "background"), couleur(app.button_dossier, "background"))
+    app.appliquer_theme("Pavillon noir")
+    app.appliquer_theme("Classique")
+    assert (couleur(app.root, "background"), couleur(liste, "background"),
+            couleur(app.button_dossier, "background")) == avant
+
+
+def test_choix_du_theme_memorise(creer_app, tmp_path, monkeypatch):
+    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    app.combo_themes.set("Bronze")
+    app.theme_choisi()
+    assert affichage.charger_theme() == "Bronze"
+    assert app.theme == "Bronze"
+
+
+def test_theme_au_demarrage(root, tmp_path):
+    app = affichage.Application(root, str(tmp_path), theme="Pavillon noir")
+    assert app.combo_themes.get() == "Pavillon noir"
+    assert couleur(app.root, "background") == affichage.THEMES["Pavillon noir"]["fond"]
+
+
+def test_theme_inconnu_au_demarrage(root, tmp_path):
+    app = affichage.Application(root, str(tmp_path), theme="Disparu")
+    assert app.theme == "Classique"

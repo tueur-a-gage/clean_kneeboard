@@ -4,6 +4,9 @@ import os
 # Dossier proposé tant que l'utilisateur n'en a pas choisi un autre
 DOSSIER_PAR_DEFAUT = r"S:\DCS World\Mods\terrains"
 
+# Thème tant que l'utilisateur n'en a pas choisi un autre : couleurs du système
+THEME_PAR_DEFAUT = "Classique"
+
 
 # Sous Windows : %APPDATA%\CleanKneeboard\config.json
 def chemin_config():
@@ -11,21 +14,49 @@ def chemin_config():
     return os.path.join(base, "CleanKneeboard", "config.json")
 
 
-# Renvoie le dossier des terrains mémorisé, ou le dossier par défaut
-def charger_dossier():
+# Contenu de config.json, ou dictionnaire vide s'il est absent ou invalide
+def charger_config():
     try:
         with open(chemin_config(), encoding="utf-8") as f:
-            dossier = json.load(f)["dossier_terrains"]
-    except (OSError, ValueError, KeyError, TypeError):
-        return DOSSIER_PAR_DEFAUT
-    return dossier if isinstance(dossier, str) and dossier else DOSSIER_PAR_DEFAUT
+            contenu = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return contenu if isinstance(contenu, dict) else {}
 
 
-# Mémorise le dossier des terrains ; lève OSError en cas d'échec
-def enregistrer_dossier(dossier):
+# Mémorise une valeur en gardant les autres ; lève OSError en cas d'échec
+def enregistrer_config(cle, valeur):
+    contenu = charger_config()
+    contenu[cle] = valeur
     chemin = chemin_config()
     os.makedirs(os.path.dirname(chemin), exist_ok=True)
     temporaire = chemin + ".tmp"
     with open(temporaire, "w", encoding="utf-8") as f:
-        json.dump({"dossier_terrains": dossier}, f, ensure_ascii=False, indent=2)
+        json.dump(contenu, f, ensure_ascii=False, indent=2)
     os.replace(temporaire, chemin)
+
+
+# Renvoie la chaîne mémorisée sous cette clé, ou la valeur par défaut
+def charger_texte(cle, defaut):
+    valeur = charger_config().get(cle)
+    return valeur if isinstance(valeur, str) and valeur else defaut
+
+
+# Renvoie le dossier des terrains mémorisé, ou le dossier par défaut
+def charger_dossier():
+    return charger_texte("dossier_terrains", DOSSIER_PAR_DEFAUT)
+
+
+# Mémorise le dossier des terrains ; lève OSError en cas d'échec
+def enregistrer_dossier(dossier):
+    enregistrer_config("dossier_terrains", dossier)
+
+
+# Renvoie le nom du thème mémorisé, ou le thème par défaut
+def charger_theme():
+    return charger_texte("theme", THEME_PAR_DEFAUT)
+
+
+# Mémorise le nom du thème ; lève OSError en cas d'échec
+def enregistrer_theme(theme):
+    enregistrer_config("theme", theme)

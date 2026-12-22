@@ -19,6 +19,8 @@ Pour le terrain sélectionné :
 - L'aperçu montre le fichier sélectionné : sélectionner un fichier dans une liste désélectionne l'autre.
 - **Masquer les terrains vides** cache les terrains qui n'ont rien à supprimer ni à restaurer.
 
+La liste **Thème**, en haut à droite, change les couleurs de la fenêtre : **Classique** (couleurs du système) ou l'un des trois thèmes aux couleurs du logo Jolly Rogers, **Pavillon noir**, **Or et ivoire** et **Bronze**. Le choix est mémorisé dans `config.json`, avec le dossier des terrains.
+
 ## Le dossier `Kneeboard_origin`
 
 Chaque terrain a un dossier `Kneeboard`, que DCS lit, et un dossier `Kneeboard_origin`, créé par l'application à côté du premier. Avant d'être supprimée de `Kneeboard`, une fiche est copiée dans `Kneeboard_origin`. C'est la seule copie des fiches d'origine de DCS : il ne faut pas supprimer ce dossier.
