@@ -2,7 +2,7 @@ import os
 from PIL import Image, ImageOps, ImageTk
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
-from config import charger_dossier, enregistrer_dossier
+from config import THEME_PAR_DEFAUT, charger_dossier, charger_theme, enregistrer_dossier, enregistrer_theme
 from metier import (
     DOSSIER_KNEEBOARD,
     DOSSIER_SAUVEGARDE,
@@ -15,6 +15,10 @@ from metier import (
     restaurer_fichiers,
     supprimer_fichiers,
 )
+from themes import THEMES, colorer, colorer_ttk, palette_systeme
+
+# Logos des escadrons et de la 3rd Wing
+DOSSIER_LOGOS = os.path.join(os.path.dirname(__file__), "logos")
 
 # Taille du cadre d'aperçu, et taille maximale de l'image, qui doit laisser
 # la place à la bordure et au titre du cadre
@@ -29,9 +33,14 @@ def redimensionner_apercu(image):
 
 
 class Application:
-    def __init__(self, root, base_dir):
+    def __init__(self, root, base_dir, theme=THEME_PAR_DEFAUT):
         self.root = root
         self.base_dir = base_dir
+        # Couleurs du système, relevées avant d'appliquer un thème
+        self.palette_classique = palette_systeme(root)
+        self.theme_ttk_systeme = ttk.Style(root).theme_use()
+        self.theme = THEME_PAR_DEFAUT
+        self.message_erreur = False
         self.root.title("Gestion des terrains et fichiers DCS")
 
         # Case à cocher "Masquer les terrains vides"
@@ -61,6 +70,7 @@ class Application:
 
         # Mise à jour des listes (après que tout soit créé)
         self.mettre_a_jour_listes()
+        self.appliquer_theme(theme if theme in THEMES else THEME_PAR_DEFAUT)
 
     def create_widgets(self):
         # Frame pour le haut (titre + logo)
@@ -68,8 +78,14 @@ class Application:
         frame_top.pack(fill=tk.X, padx=10, pady=(10, 0))
 
         # Titre à gauche
-        label_titre = tk.Label(frame_top, text="Gestion des terrains DCS", font=("Helvetica", 14, "bold"))
-        label_titre.pack(side=tk.LEFT)
+        self.label_titre = tk.Label(frame_top, text="Gestion des terrains DCS", font=("Helvetica", 14, "bold"))
+        self.label_titre.pack(side=tk.LEFT)
+
+        # Choix du thème à droite
+        self.combo_themes = ttk.Combobox(frame_top, values=list(THEMES), state="readonly", width=15)
+        self.combo_themes.pack(side=tk.RIGHT)
+        self.combo_themes.bind("<<ComboboxSelected>>", self.theme_choisi)
+        tk.Label(frame_top, text="Thème :").pack(side=tk.RIGHT, padx=(0, 5))
 
         # Dossier des terrains et bouton pour le changer
         frame_dossier = tk.Frame(self.root)
@@ -169,23 +185,13 @@ class Application:
 
         # Ajouter après la création des deux frames principales (supprimer et restaurer):
 
-        # Frame pour le logo en bas à gauche
+        # Logo en bas à gauche : celui de l'escadron du thème, ou de la 3rd Wing
         frame_logo = tk.Frame(frame_principal)
         frame_logo.grid(row=3, column=0, columnspan=2, pady=(10,0), sticky="nsew")
-        
-        try:
-            image_path = os.path.join(os.path.dirname(__file__), "JollyRoger.png")
-            img = Image.open(image_path)
-            largeur = 112
-            ratio = largeur / img.width
-            hauteur = int(img.height * ratio)
-            img = img.resize((largeur, hauteur), Image.LANCZOS)
-            
-            self.logo_img = ImageTk.PhotoImage(img)
-            label_logo = tk.Label(frame_logo, image=self.logo_img)
-            label_logo.pack(anchor="center", expand=True)
-        except Exception as e:
-            print(f"Erreur chargement logo JollyRoger.png : {e}")
+        self.label_logo = tk.Label(frame_logo)
+        self.label_logo.pack(anchor="center", expand=True)
+        self.logo_img = None
+        self.logo_affiche = None
 
     def mettre_a_jour_listes(self, event=None):
         # Vider la zone d'aperçu
@@ -257,6 +263,7 @@ class Application:
         # Ajouter un texte de remplacement si nécessaire pour remplir la zone de taille fixe
         self.label_apercu = tk.Label(self.frame_apercu, text="Aucun fichier sélectionné", anchor="center")
         self.label_apercu.place(relx=0.5, rely=0.5, anchor="center")
+        colorer(self.frame_apercu, self.palette())
 
     def supprimer_tous_les_fichiers(self):
         terrain = self.combo_terrains.get()
@@ -328,7 +335,44 @@ class Application:
         messagebox.showerror("Opération incomplète", message + "\n\n" + "\n".join(details))
 
     def afficher_message(self, message, erreur=False):
-        self.label_message.config(text=message, fg="red" if erreur else "green")
+        self.message_erreur = erreur
+        self.label_message.config(text=message, fg=self.palette()["erreur" if erreur else "succes"])
+
+    # Couleurs du thème courant
+    def palette(self):
+        return THEMES[self.theme].palette or self.palette_classique
+
+    # Affiche le logo, réduit à 112 px de large
+    def afficher_logo(self, fichier):
+        try:
+            with Image.open(os.path.join(DOSSIER_LOGOS, fichier)) as img:
+                largeur = 112
+                hauteur = int(img.height * largeur / img.width)
+                self.logo_img = ImageTk.PhotoImage(img.resize((largeur, hauteur), Image.LANCZOS))
+        except Exception as e:
+            print(f"Erreur chargement logo {fichier} : {e}")
+            self.logo_img = None
+        self.label_logo.config(image=self.logo_img or "")
+        self.logo_affiche = fichier
+
+    def appliquer_theme(self, nom):
+        self.theme = nom
+        palette = self.palette()
+        colorer(self.root, palette)
+        self.label_titre.config(fg=palette["titre"])
+        self.label_message.config(fg=palette["erreur" if self.message_erreur else "succes"])
+        theme_ttk = "clam" if THEMES[nom].palette else self.theme_ttk_systeme
+        colorer_ttk(self.root, palette, theme_ttk, (self.combo_terrains, self.combo_themes))
+        self.combo_themes.set(nom)
+        self.afficher_logo(THEMES[nom].logo)
+
+    # Thème choisi dans la liste : appliqué tout de suite et mémorisé
+    def theme_choisi(self, event=None):
+        self.appliquer_theme(self.combo_themes.get())
+        try:
+            enregistrer_theme(self.theme)
+        except OSError as e:
+            self.afficher_message(f"Thème non mémorisé : {e}", erreur=True)
 
     def afficher_apercu_fichier(self, chemin_fichier):
         # Nettoyer l'ancien contenu
@@ -353,6 +397,7 @@ class Application:
                 tk.Label(self.frame_apercu, text=f"Erreur : {e}").pack()
         else:
             tk.Label(self.frame_apercu, text="Seuls les fichiers PNG et JPEG sont supportés.").pack()
+        colorer(self.frame_apercu, self.palette())
 
     def on_selection_fichier_restaurer(self, event):
         self.selection_changee(self.listbox_fichiers_a_restaurer, self.listbox_fichiers_a_supprimer, DOSSIER_SAUVEGARDE)
@@ -372,7 +417,7 @@ class Application:
 if __name__ == "__main__":
     # Création de la fenêtre principale
     root = tk.Tk()
-    app = Application(root, charger_dossier())
+    app = Application(root, charger_dossier(), charger_theme())
 
     # Centrer la fenêtre principale
     root.update_idletasks()

@@ -4,7 +4,7 @@
 
 a = Analysis(
     ["affichage.py"],
-    datas=[("JollyRoger.png", "."), ("dcs_icon.ico", ".")],
+    datas=[("logos", "logos"), ("dcs_icon.ico", ".")],
 )
 pyz = PYZ(a.pure)
 
