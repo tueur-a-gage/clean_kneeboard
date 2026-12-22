@@ -4,6 +4,8 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from config import charger_dossier, enregistrer_dossier
 from metier import (
+    DOSSIER_KNEEBOARD,
+    DOSSIER_SAUVEGARDE,
     SauvegardeErreur,
     lister_fichiers_a_supprimer,
     lister_fichiers_a_restaurer,
@@ -353,10 +355,10 @@ class Application:
             tk.Label(self.frame_apercu, text="Seuls les fichiers PNG et JPEG sont supportés.").pack()
 
     def on_selection_fichier_restaurer(self, event):
-        self.selection_changee(self.listbox_fichiers_a_restaurer, self.listbox_fichiers_a_supprimer, "Kneeboard_origin")
+        self.selection_changee(self.listbox_fichiers_a_restaurer, self.listbox_fichiers_a_supprimer, DOSSIER_SAUVEGARDE)
 
     def on_selection_fichier_supprimer(self, event):
-        self.selection_changee(self.listbox_fichiers_a_supprimer, self.listbox_fichiers_a_restaurer, "Kneeboard")
+        self.selection_changee(self.listbox_fichiers_a_supprimer, self.listbox_fichiers_a_restaurer, DOSSIER_KNEEBOARD)
 
     # L'aperçu montre le fichier sélectionné : sélectionner dans une liste vide l'autre
     def selection_changee(self, listbox, autre_listbox, dossier):
