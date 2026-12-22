@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 import themes
@@ -13,25 +15,52 @@ ROLES_TEXTE = [
     ("erreur", "fond"),
 ]
 
-
-def test_trois_themes_et_le_classique():
-    assert list(themes.THEMES) == ["Classique", "Pavillon noir", "Or et ivoire", "Bronze"]
-    assert themes.THEMES["Classique"] is None
+THEMES_COLORES = [nom for nom, theme in themes.THEMES.items() if theme.palette]
+DOSSIER_LOGOS = os.path.join(os.path.dirname(themes.__file__), "logos")
 
 
-@pytest.mark.parametrize("nom", ["Pavillon noir", "Or et ivoire", "Bronze"])
+def test_themes_proposes():
+    assert list(themes.THEMES) == ["Windows Light", "Windows Dark", "VFA-103 Dark", "VFA-103 Light"]
+    assert themes.THEMES["Windows Light"].palette is None
+
+
+def test_logos():
+    assert themes.THEMES["Windows Light"].logo == "3rd-Wing.png"
+    assert themes.THEMES["Windows Dark"].logo == "3rd-Wing.png"
+    assert themes.THEMES["VFA-103 Dark"].logo == "VFA-103.png"
+    assert themes.THEMES["VFA-103 Light"].logo == "VFA-103.png"
+
+
+@pytest.mark.parametrize("nom", list(themes.THEMES))
+def test_logo_present(nom):
+    assert os.path.isfile(os.path.join(DOSSIER_LOGOS, themes.THEMES[nom].logo))
+
+
+@pytest.mark.parametrize("nom", THEMES_COLORES)
 def test_palette_complete(nom):
-    assert set(themes.THEMES[nom]) == set(themes.ROLES)
+    assert set(themes.THEMES[nom].palette) == set(themes.ROLES)
 
 
 # Recommandation WCAG : au moins 4.5:1 entre un texte et son fond
-@pytest.mark.parametrize("nom", ["Pavillon noir", "Or et ivoire", "Bronze"])
+@pytest.mark.parametrize("nom", THEMES_COLORES)
 @pytest.mark.parametrize("texte, fond", ROLES_TEXTE)
 def test_contraste_suffisant(nom, texte, fond):
-    palette = themes.THEMES[nom]
+    palette = themes.THEMES[nom].palette
     assert themes.contraste(palette[texte], palette[fond]) >= 4.5
 
 
 def test_contraste():
     assert themes.contraste("#000000", "#ffffff") == pytest.approx(21)
     assert themes.contraste("#777777", "#777777") == pytest.approx(1)
+
+
+# Un escadron donne un thème Dark et/ou Light, avec son logo
+def test_themes_d_un_nouvel_escadron(monkeypatch):
+    palette = themes.VFA_103_DARK
+    monkeypatch.setattr(themes, "ESCADRONS", themes.ESCADRONS + (
+        themes.Escadron("VMA-231", "AV-8B", "VMA-231.png", dark=palette),
+    ))
+    construits = themes.construire_themes()
+    assert list(construits)[-1] == "VMA-231 Dark"
+    assert "VMA-231 Light" not in construits
+    assert construits["VMA-231 Dark"] == themes.Theme("VMA-231 Dark", "VMA-231.png", palette)

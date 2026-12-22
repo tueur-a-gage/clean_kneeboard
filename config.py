@@ -5,7 +5,7 @@ import os
 DOSSIER_PAR_DEFAUT = r"S:\DCS World\Mods\terrains"
 
 # Thème tant que l'utilisateur n'en a pas choisi un autre : couleurs du système
-THEME_PAR_DEFAUT = "Classique"
+THEME_PAR_DEFAUT = "Windows Light"
 
 
 # Sous Windows : %APPDATA%\CleanKneeboard\config.json

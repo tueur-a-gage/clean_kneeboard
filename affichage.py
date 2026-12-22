@@ -17,6 +17,9 @@ from metier import (
 )
 from themes import THEMES, colorer, colorer_ttk, palette_systeme
 
+# Logos des escadrons et de la 3rd Wing
+DOSSIER_LOGOS = os.path.join(os.path.dirname(__file__), "logos")
+
 # Taille du cadre d'aperçu, et taille maximale de l'image, qui doit laisser
 # la place à la bordure et au titre du cadre
 TAILLE_CADRE_APERCU = (640, 800)
@@ -182,23 +185,13 @@ class Application:
 
         # Ajouter après la création des deux frames principales (supprimer et restaurer):
 
-        # Frame pour le logo en bas à gauche
+        # Logo en bas à gauche : celui de l'escadron du thème, ou de la 3rd Wing
         frame_logo = tk.Frame(frame_principal)
         frame_logo.grid(row=3, column=0, columnspan=2, pady=(10,0), sticky="nsew")
-        
-        try:
-            image_path = os.path.join(os.path.dirname(__file__), "JollyRoger.png")
-            img = Image.open(image_path)
-            largeur = 112
-            ratio = largeur / img.width
-            hauteur = int(img.height * ratio)
-            img = img.resize((largeur, hauteur), Image.LANCZOS)
-            
-            self.logo_img = ImageTk.PhotoImage(img)
-            label_logo = tk.Label(frame_logo, image=self.logo_img)
-            label_logo.pack(anchor="center", expand=True)
-        except Exception as e:
-            print(f"Erreur chargement logo JollyRoger.png : {e}")
+        self.label_logo = tk.Label(frame_logo)
+        self.label_logo.pack(anchor="center", expand=True)
+        self.logo_img = None
+        self.logo_affiche = None
 
     def mettre_a_jour_listes(self, event=None):
         # Vider la zone d'aperçu
@@ -347,7 +340,20 @@ class Application:
 
     # Couleurs du thème courant
     def palette(self):
-        return THEMES.get(self.theme) or self.palette_classique
+        return THEMES[self.theme].palette or self.palette_classique
+
+    # Affiche le logo, réduit à 112 px de large
+    def afficher_logo(self, fichier):
+        try:
+            with Image.open(os.path.join(DOSSIER_LOGOS, fichier)) as img:
+                largeur = 112
+                hauteur = int(img.height * largeur / img.width)
+                self.logo_img = ImageTk.PhotoImage(img.resize((largeur, hauteur), Image.LANCZOS))
+        except Exception as e:
+            print(f"Erreur chargement logo {fichier} : {e}")
+            self.logo_img = None
+        self.label_logo.config(image=self.logo_img or "")
+        self.logo_affiche = fichier
 
     def appliquer_theme(self, nom):
         self.theme = nom
@@ -355,9 +361,10 @@ class Application:
         colorer(self.root, palette)
         self.label_titre.config(fg=palette["titre"])
         self.label_message.config(fg=palette["erreur" if self.message_erreur else "succes"])
-        theme_ttk = "clam" if THEMES[nom] else self.theme_ttk_systeme
+        theme_ttk = "clam" if THEMES[nom].palette else self.theme_ttk_systeme
         colorer_ttk(self.root, palette, theme_ttk, (self.combo_terrains, self.combo_themes))
         self.combo_themes.set(nom)
+        self.afficher_logo(THEMES[nom].logo)
 
     # Thème choisi dans la liste : appliqué tout de suite et mémorisé
     def theme_choisi(self, event=None):

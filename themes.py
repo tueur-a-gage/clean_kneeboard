@@ -1,4 +1,5 @@
 import tkinter as tk
+from dataclasses import dataclass
 from tkinter import ttk
 
 # Rôles des couleurs d'une palette
@@ -16,50 +17,90 @@ ROLES = (
     "erreur",           # message d'erreur
 )
 
-# Thèmes aux couleurs du logo Jolly Rogers : noir, jaune or #f8c919, blanc,
-# et ses ors plus sombres. « Classique » garde les couleurs du système.
-THEMES = {
-    "Classique": None,
-    "Pavillon noir": {
-        "fond": "#121212",
-        "surface": "#1e1e1e",
-        "texte": "#fbfbfb",
-        "titre": "#f8c919",
-        "bouton": "#f8c919",
-        "texte_bouton": "#000000",
-        "bouton_actif": "#d4b02d",
-        "selection": "#f8c919",
-        "texte_selection": "#000000",
-        "succes": "#f8c919",
-        "erreur": "#ff6b5b",
-    },
-    "Or et ivoire": {
-        "fond": "#fbfbf5",
-        "surface": "#ffffff",
-        "texte": "#000000",
-        "titre": "#000000",
-        "bouton": "#000000",
-        "texte_bouton": "#f8c919",
-        "bouton_actif": "#2e270e",
-        "selection": "#f8c919",
-        "texte_selection": "#000000",
-        "succes": "#3d6b12",
-        "erreur": "#b3261e",
-    },
-    "Bronze": {
-        "fond": "#2e270e",
-        "surface": "#3a3214",
-        "texte": "#fbfbfb",
-        "titre": "#f8c919",
-        "bouton": "#d4b02d",
-        "texte_bouton": "#000000",
-        "bouton_actif": "#f8c919",
-        "selection": "#d4b02d",
-        "texte_selection": "#000000",
-        "succes": "#f8c919",
-        "erreur": "#ff8a70",
-    },
+# Palettes VFA-103 : noir et jaune or #f8c919 du logo, avec ses ors plus sombres
+VFA_103_DARK = {
+    "fond": "#121212",
+    "surface": "#1e1e1e",
+    "texte": "#fbfbfb",
+    "titre": "#f8c919",
+    "bouton": "#f8c919",
+    "texte_bouton": "#000000",
+    "bouton_actif": "#d4b02d",
+    "selection": "#f8c919",
+    "texte_selection": "#000000",
+    "succes": "#f8c919",
+    "erreur": "#ff6b5b",
 }
+VFA_103_LIGHT = {
+    "fond": "#fbfbf5",
+    "surface": "#ffffff",
+    "texte": "#000000",
+    "titre": "#000000",
+    "bouton": "#000000",
+    "texte_bouton": "#f8c919",
+    "bouton_actif": "#2e270e",
+    "selection": "#f8c919",
+    "texte_selection": "#000000",
+    "succes": "#3d6b12",
+    "erreur": "#b3261e",
+}
+
+# Palette Windows Dark : couleurs du mode sombre de Windows 11
+WINDOWS_DARK = {
+    "fond": "#202020",
+    "surface": "#2b2b2b",
+    "texte": "#ffffff",
+    "titre": "#ffffff",
+    "bouton": "#3a3a3a",
+    "texte_bouton": "#ffffff",
+    "bouton_actif": "#4a4a4a",
+    "selection": "#60cdff",
+    "texte_selection": "#000000",
+    "succes": "#6ccb5f",
+    "erreur": "#ff99a4",
+}
+
+
+@dataclass(frozen=True)
+class Escadron:
+    nom: str
+    avion: str
+    logo: str               # fichier du dossier logos
+    dark: dict = None       # palette sombre, ou None
+    light: dict = None      # palette claire, ou None
+
+
+@dataclass(frozen=True)
+class Theme:
+    nom: str
+    logo: str
+    palette: dict = None    # None : couleurs du système
+
+
+# Escadrons de la 3rd Wing. Pour en ajouter un : son logo dans le dossier logos,
+# et une ligne ici avec une palette sombre et/ou claire. Ses thèmes s'appellent
+# « <nom> Dark » et « <nom> Light ».
+ESCADRONS = (
+    Escadron("VFA-103", "F/A-18C", "VFA-103.png", dark=VFA_103_DARK, light=VFA_103_LIGHT),
+)
+
+LOGO_3RD_WING = "3rd-Wing.png"
+
+
+def construire_themes():
+    themes = [
+        Theme("Windows Light", LOGO_3RD_WING),
+        Theme("Windows Dark", LOGO_3RD_WING, WINDOWS_DARK),
+    ]
+    for escadron in ESCADRONS:
+        for variante, palette in (("Dark", escadron.dark), ("Light", escadron.light)):
+            if palette:
+                themes.append(Theme(f"{escadron.nom} {variante}", escadron.logo, palette))
+    return {theme.nom: theme for theme in themes}
+
+
+# Thèmes proposés, dans l'ordre de la liste. « Windows Light » garde les couleurs du système.
+THEMES = construire_themes()
 
 
 # Rapport de contraste WCAG entre deux couleurs #rrggbb, de 1 à 21
@@ -73,7 +114,7 @@ def contraste(couleur1, couleur2):
     return (clair + 0.05) / (sombre + 0.05)
 
 
-# Couleurs du système, lues sur des widgets temporaires, pour le thème « Classique ».
+# Couleurs du système, lues sur des widgets temporaires, pour le thème « Windows Light ».
 # À appeler avant d'appliquer un autre thème.
 def palette_systeme(root):
     label, bouton, liste = tk.Label(root), tk.Button(root), tk.Listbox(root)
@@ -132,7 +173,7 @@ def colorer(widget, palette):
         colorer(enfant, palette)
 
 
-# Colore les listes déroulantes ttk : thème ttk du système pour « Classique »,
+# Colore les listes déroulantes ttk : thème ttk du système pour « Windows Light »,
 # sinon « clam », le seul thème ttk qui accepte toutes les couleurs
 def colorer_ttk(root, palette, theme_ttk, listes_deroulantes=()):
     style = ttk.Style(root)

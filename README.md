@@ -19,7 +19,18 @@ Pour le terrain sélectionné :
 - L'aperçu montre le fichier sélectionné : sélectionner un fichier dans une liste désélectionne l'autre.
 - **Masquer les terrains vides** cache les terrains qui n'ont rien à supprimer ni à restaurer.
 
-La liste **Thème**, en haut à droite, change les couleurs de la fenêtre : **Classique** (couleurs du système) ou l'un des trois thèmes aux couleurs du logo Jolly Rogers, **Pavillon noir**, **Or et ivoire** et **Bronze**. Le choix est mémorisé dans `config.json`, avec le dossier des terrains.
+La liste **Thème**, en haut à droite, change les couleurs de la fenêtre et le logo affiché en bas à gauche :
+
+- **Windows Light** (couleurs du système, thème par défaut) et **Windows Dark**, avec le logo de la 3rd Wing ;
+- **VFA-103 Dark** et **VFA-103 Light**, aux couleurs noir et jaune du VFA-103, escadron de F/A-18C de la 3rd Wing, avec son logo.
+
+Le choix est mémorisé dans `config.json`, avec le dossier des terrains.
+
+### Ajouter un escadron
+
+1. Placer son logo dans le dossier `logos`, par exemple `logos/VMA-231.png`.
+2. Dans `themes.py`, définir sa palette sombre et/ou claire, sur le modèle de `VFA_103_DARK`, puis l'ajouter à `ESCADRONS`. Ses thèmes s'appellent « <nom> Dark » et « <nom> Light ».
+3. Lancer `python -m pytest` : les tests vérifient que le logo existe, que la palette est complète et que chaque texte a un contraste d'au moins 4.5:1 avec son fond.
 
 ## Le dossier `Kneeboard_origin`
 

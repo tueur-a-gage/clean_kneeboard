@@ -227,48 +227,65 @@ def couleur(widget, option):
     return widget.cget(option).lower()
 
 
-@pytest.mark.parametrize("nom", ["Pavillon noir", "Or et ivoire", "Bronze"])
+def palette(nom):
+    return affichage.THEMES[nom].palette
+
+
+@pytest.mark.parametrize("nom", ["Windows Dark", "VFA-103 Dark", "VFA-103 Light"])
 def test_theme_applique_aux_widgets(creer_app, nom):
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
     app.appliquer_theme(nom)
-    palette = affichage.THEMES[nom]
+    p = palette(nom)
     liste = app.listbox_fichiers_a_supprimer
-    assert couleur(app.root, "background") == palette["fond"]
-    assert (couleur(liste, "background"), couleur(liste, "foreground")) == (palette["surface"], palette["texte"])
-    assert couleur(liste, "selectbackground") == palette["selection"]
-    assert couleur(app.label_titre, "foreground") == palette["titre"]
-    assert couleur(app.button_dossier, "background") == palette["bouton"]
-    assert couleur(app.check_terrains_vides, "selectcolor") == palette["surface"]
+    assert couleur(app.root, "background") == p["fond"]
+    assert (couleur(liste, "background"), couleur(liste, "foreground")) == (p["surface"], p["texte"])
+    assert couleur(liste, "selectbackground") == p["selection"]
+    assert couleur(app.label_titre, "foreground") == p["titre"]
+    assert couleur(app.button_dossier, "background") == p["bouton"]
+    assert couleur(app.check_terrains_vides, "selectcolor") == p["surface"]
+
+
+@pytest.mark.parametrize("nom, logo", [
+    ("Windows Light", "3rd-Wing.png"),
+    ("Windows Dark", "3rd-Wing.png"),
+    ("VFA-103 Dark", "VFA-103.png"),
+    ("VFA-103 Light", "VFA-103.png"),
+])
+def test_logo_selon_le_theme(creer_app, nom, logo):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    app.appliquer_theme(nom)
+    assert app.logo_affiche == logo
+    assert app.label_logo.cget("image") == str(app.logo_img)
 
 
 def test_theme_applique_aux_widgets_crees_ensuite(creer_app, tmp_path):
     app = creer_app("A/Kneeboard/notes.txt", terrains=["A"])
-    app.appliquer_theme("Bronze")
+    app.appliquer_theme("VFA-103 Dark")
     app.afficher_apercu_fichier(str(tmp_path / "A/Kneeboard/notes.txt"))
     message = app.frame_apercu.winfo_children()[0]
-    assert couleur(message, "background") == affichage.THEMES["Bronze"]["fond"]
+    assert couleur(message, "background") == palette("VFA-103 Dark")["fond"]
     app.mettre_a_jour_listes()
-    assert couleur(app.label_apercu, "foreground") == affichage.THEMES["Bronze"]["texte"]
+    assert couleur(app.label_apercu, "foreground") == palette("VFA-103 Dark")["texte"]
 
 
 def test_couleurs_des_messages_selon_le_theme(creer_app):
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
-    app.appliquer_theme("Or et ivoire")
+    app.appliquer_theme("VFA-103 Light")
     app.afficher_message("erreur", erreur=True)
-    assert couleur(app.label_message, "foreground") == affichage.THEMES["Or et ivoire"]["erreur"]
+    assert couleur(app.label_message, "foreground") == palette("VFA-103 Light")["erreur"]
     # Le message affiché change de couleur avec le thème
-    app.appliquer_theme("Bronze")
-    assert couleur(app.label_message, "foreground") == affichage.THEMES["Bronze"]["erreur"]
+    app.appliquer_theme("VFA-103 Dark")
+    assert couleur(app.label_message, "foreground") == palette("VFA-103 Dark")["erreur"]
     app.afficher_message("ok")
-    assert couleur(app.label_message, "foreground") == affichage.THEMES["Bronze"]["succes"]
+    assert couleur(app.label_message, "foreground") == palette("VFA-103 Dark")["succes"]
 
 
-def test_retour_au_theme_classique(creer_app):
+def test_retour_au_theme_windows_light(creer_app):
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
     liste = app.listbox_fichiers_a_supprimer
     avant = (couleur(app.root, "background"), couleur(liste, "background"), couleur(app.button_dossier, "background"))
-    app.appliquer_theme("Pavillon noir")
-    app.appliquer_theme("Classique")
+    app.appliquer_theme("VFA-103 Dark")
+    app.appliquer_theme("Windows Light")
     assert (couleur(app.root, "background"), couleur(liste, "background"),
             couleur(app.button_dossier, "background")) == avant
 
@@ -276,18 +293,20 @@ def test_retour_au_theme_classique(creer_app):
 def test_choix_du_theme_memorise(creer_app, tmp_path, monkeypatch):
     monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
-    app.combo_themes.set("Bronze")
+    app.combo_themes.set("VFA-103 Dark")
     app.theme_choisi()
-    assert affichage.charger_theme() == "Bronze"
-    assert app.theme == "Bronze"
+    assert affichage.charger_theme() == "VFA-103 Dark"
+    assert app.theme == "VFA-103 Dark"
 
 
 def test_theme_au_demarrage(root, tmp_path):
-    app = affichage.Application(root, str(tmp_path), theme="Pavillon noir")
-    assert app.combo_themes.get() == "Pavillon noir"
-    assert couleur(app.root, "background") == affichage.THEMES["Pavillon noir"]["fond"]
+    app = affichage.Application(root, str(tmp_path), theme="VFA-103 Dark")
+    assert app.combo_themes.get() == "VFA-103 Dark"
+    assert couleur(app.root, "background") == palette("VFA-103 Dark")["fond"]
 
 
+# Un thème disparu, par exemple « Pavillon noir » d'une version d'essai, donne le thème par défaut
 def test_theme_inconnu_au_demarrage(root, tmp_path):
-    app = affichage.Application(root, str(tmp_path), theme="Disparu")
-    assert app.theme == "Classique"
+    app = affichage.Application(root, str(tmp_path), theme="Pavillon noir")
+    assert app.theme == "Windows Light"
+    assert app.logo_affiche == "3rd-Wing.png"
