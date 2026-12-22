@@ -34,7 +34,7 @@ def lister_fichiers_a_supprimer(base_dir, terrain):
             f for f in os.listdir(kneeboard_path)
             if not f.startswith("04_AD") and os.path.isfile(os.path.join(kneeboard_path, f))
         ]
-    return fichiers_cibles
+    return sorted(fichiers_cibles, key=str.lower)
 
 # Fonction pour lister les fichiers dans le répertoire origin pour la restauration
 def lister_fichiers_origin(base_dir, terrain):
@@ -45,7 +45,16 @@ def lister_fichiers_origin(base_dir, terrain):
             f for f in os.listdir(kneeboard_origin_path)
             if os.path.isfile(os.path.join(kneeboard_origin_path, f))
         ]
-    return fichiers_origin
+    return sorted(fichiers_origin, key=str.lower)
+
+# Fichiers sauvegardés qui ne sont pas dans Kneeboard : un fichier est soit
+# à supprimer, soit à restaurer, jamais les deux. Windows ignore la casse des noms.
+def lister_fichiers_a_restaurer(base_dir, terrain):
+    kneeboard_path = os.path.join(base_dir, terrain, "Kneeboard")
+    presents = set()
+    if os.path.isdir(kneeboard_path):
+        presents = {f.lower() for f in os.listdir(kneeboard_path)}
+    return [f for f in lister_fichiers_origin(base_dir, terrain) if f.lower() not in presents]
 
 # Fonction pour restaurer des fichiers du répertoire origin
 def restaurer_fichiers(fichiers, base_dir, terrain):
@@ -108,4 +117,4 @@ def trouver_dossier_terrains(dossier):
 
 # Un terrain est vide s'il n'a ni fichier à supprimer, ni fichier à restaurer
 def terrain_vide(base_dir, terrain):
-    return not lister_fichiers_a_supprimer(base_dir, terrain) and not lister_fichiers_origin(base_dir, terrain)
+    return not lister_fichiers_a_supprimer(base_dir, terrain) and not lister_fichiers_a_restaurer(base_dir, terrain)

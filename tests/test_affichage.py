@@ -16,6 +16,13 @@ def root():
     fenetre.destroy()
 
 
+# Les suppressions et restaurations se font sans demander de confirmation
+@pytest.fixture(autouse=True)
+def sans_confirmation(monkeypatch):
+    monkeypatch.setattr(affichage.messagebox, "askyesno",
+                        lambda *args, **kwargs: pytest.fail("confirmation demandée"))
+
+
 @pytest.fixture
 def creer_app(root, tmp_path, monkeypatch):
     def creer(*fichiers, terrains):
@@ -64,9 +71,8 @@ def test_listes_du_terrain_selectionne_quand_le_filtre_en_change(creer_app):
     assert etat(app) == ("B", ("b.png",), ())
 
 
-def test_la_suppression_porte_sur_les_fichiers_affiches(creer_app, tmp_path, monkeypatch):
+def test_la_suppression_porte_sur_les_fichiers_affiches(creer_app, tmp_path):
     app = creer_app("A/Kneeboard/a.png", "B/Kneeboard/b.png", "B/Kneeboard_origin/b0.png", terrains=["A", "B"])
-    monkeypatch.setattr(affichage.messagebox, "askyesno", lambda *args, **kwargs: True)
     app.supprimer_tous_les_fichiers()
     assert not (tmp_path / "A/Kneeboard/a.png").exists()
     assert (tmp_path / "B/Kneeboard/b.png").exists()
@@ -115,3 +121,104 @@ def test_choix_de_dossier_annule(root, tmp_path, monkeypatch):
 def test_dossier_sans_terrain(root, tmp_path):
     app = affichage.Application(root, str(tmp_path))
     assert "Aucun terrain dans" in app.label_message.cget("text")
+
+
+def creer_image(chemin, taille):
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    affichage.Image.new("RGB", taille, "white").save(chemin)
+
+
+def test_apercu_garde_les_proportions():
+    image = affichage.Image.new("RGB", (100, 200))
+    assert affichage.redimensionner_apercu(image).size == (385, 770)
+
+
+def test_cadre_d_apercu_garde_sa_taille(creer_app, tmp_path, root):
+    app = creer_app("A/Kneeboard/notes.txt", terrains=["A"])
+    root.update_idletasks()
+    taille = (app.frame_apercu.winfo_reqwidth(), app.frame_apercu.winfo_reqheight())
+    app.afficher_apercu_fichier(str(tmp_path / "A/Kneeboard/notes.txt"))
+    root.update_idletasks()
+    assert (app.frame_apercu.winfo_reqwidth(), app.frame_apercu.winfo_reqheight()) == taille
+
+
+@pytest.mark.parametrize("nom", ["carte.png", "carte.PNG", "carte.jpg", "carte.jpeg"])
+def test_apercu_des_formats_acceptes(creer_app, tmp_path, nom):
+    app = creer_app(terrains=["A"])
+    creer_image(tmp_path / "A/Kneeboard" / nom, (10, 20))
+    app.afficher_apercu_fichier(str(tmp_path / "A/Kneeboard" / nom))
+    assert app.apercu_img is not None
+
+
+# Comme un clic : Tk ne livre pas <<ListboxSelect>> à une fenêtre cachée,
+# on appelle donc la méthode liée à la liste
+def selectionner(app, listbox, index):
+    listbox.selection_clear(0, tk.END)
+    listbox.selection_set(index)
+    if listbox is app.listbox_fichiers_a_supprimer:
+        app.on_selection_fichier_supprimer(None)
+    else:
+        app.on_selection_fichier_restaurer(None)
+
+
+# L'aperçu montre le fichier sélectionné : une seule liste a une sélection à la fois
+def test_selectionner_dans_une_liste_vide_l_autre(creer_app, tmp_path):
+    app = creer_app(terrains=["A"])
+    creer_image(tmp_path / "A/Kneeboard/a.png", (10, 20))
+    creer_image(tmp_path / "A/Kneeboard_origin/o.png", (20, 10))
+    app.mettre_a_jour_listes()
+    gauche, droite = app.listbox_fichiers_a_supprimer, app.listbox_fichiers_a_restaurer
+
+    selectionner(app, gauche, 0)
+    assert (gauche.curselection(), droite.curselection()) == ((0,), ())
+    assert app.apercu_img.width() < app.apercu_img.height()
+
+    selectionner(app, droite, 0)
+    assert (gauche.curselection(), droite.curselection()) == ((), (0,))
+    assert app.apercu_img.width() > app.apercu_img.height()
+
+    selectionner(app, gauche, 0)
+    assert (gauche.curselection(), droite.curselection()) == ((0,), ())
+
+
+# La sélection ne disparaît pas quand on clique ailleurs, par exemple sur un bouton
+def test_la_selection_ne_depend_pas_du_presse_papiers(creer_app, root):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    selectionner(app, app.listbox_fichiers_a_supprimer, 0)
+    entree = tk.Entry(root)
+    entree.insert(0, "texte")
+    entree.selection_range(0, tk.END)
+    root.update()
+    assert app.listbox_fichiers_a_supprimer.curselection() == (0,)
+
+
+def test_fichier_restaure_quitte_la_liste_de_droite(creer_app, tmp_path):
+    app = creer_app("A/Kneeboard_origin/a.png", "A/Kneeboard_origin/b.png", terrains=["A"])
+    selectionner(app, app.listbox_fichiers_a_restaurer, 0)
+    app.restaurer_fichier_selectionne()
+    assert etat(app) == ("A", ("a.png",), ("b.png",))
+
+
+def test_supprimer_la_selection(creer_app, tmp_path):
+    app = creer_app("A/Kneeboard/04_AD_x.png", "A/Kneeboard/a.png", "A/Kneeboard/b.png", "A/Kneeboard/c.png",
+                    terrains=["A"])
+    app.listbox_fichiers_a_supprimer.selection_set(0)
+    app.listbox_fichiers_a_supprimer.selection_set(2)
+    app.supprimer_selection()
+    assert sorted(p.name for p in (tmp_path / "A/Kneeboard").iterdir()) == ["04_AD_x.png", "b.png"]
+    assert sorted(p.name for p in (tmp_path / "A/Kneeboard_origin").iterdir()) == ["a.png", "c.png"]
+    assert etat(app) == ("A", ("b.png",), ("a.png", "c.png"))
+
+
+def test_supprimer_la_selection_sans_selection(creer_app, tmp_path):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    app.supprimer_selection()
+    assert (tmp_path / "A/Kneeboard/a.png").exists()
+
+
+def test_tout_restaurer(creer_app, tmp_path):
+    app = creer_app("A/Kneeboard/04_AD_x.png", "A/Kneeboard_origin/a.png", "A/Kneeboard_origin/b.png",
+                    terrains=["A"])
+    app.restaurer_tous_les_fichiers()
+    assert sorted(p.name for p in (tmp_path / "A/Kneeboard").iterdir()) == ["04_AD_x.png", "a.png", "b.png"]
+    assert "2 fichier(s) restauré(s)" in app.label_message.cget("text")

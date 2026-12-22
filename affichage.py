@@ -1,18 +1,30 @@
 import os
-from PIL import Image, ImageTk
+from PIL import Image, ImageOps, ImageTk
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from config import charger_dossier, enregistrer_dossier
 from metier import (
     SauvegardeErreur,
     lister_fichiers_a_supprimer,
-    lister_fichiers_origin,
+    lister_fichiers_a_restaurer,
     lister_terrains,
     terrain_vide,
     trouver_dossier_terrains,
     restaurer_fichiers,
     supprimer_fichiers,
 )
+
+# Taille du cadre d'aperçu, et taille maximale de l'image, qui doit laisser
+# la place à la bordure et au titre du cadre
+TAILLE_CADRE_APERCU = (640, 800)
+TAILLE_MAX_APERCU = (620, 770)
+EXTENSIONS_IMAGES = (".png", ".jpg", ".jpeg")
+
+
+# Agrandit ou réduit l'image pour qu'elle tienne dans l'aperçu, sans la déformer
+def redimensionner_apercu(image):
+    return ImageOps.contain(image, TAILLE_MAX_APERCU, Image.LANCZOS)
+
 
 class Application:
     def __init__(self, root, base_dir):
@@ -99,15 +111,19 @@ class Application:
         scrollbar_supprimer = tk.Scrollbar(frame_scroll_supprimer)
         scrollbar_supprimer.pack(side=tk.RIGHT, fill=tk.Y)
         
-        self.listbox_fichiers_a_supprimer = tk.Listbox(frame_scroll_supprimer, height=15, width=40)
+        self.listbox_fichiers_a_supprimer = tk.Listbox(frame_scroll_supprimer, height=15, width=40,
+                                                       selectmode=tk.EXTENDED, exportselection=False)
         self.listbox_fichiers_a_supprimer.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         self.listbox_fichiers_a_supprimer.config(yscrollcommand=scrollbar_supprimer.set)
         scrollbar_supprimer.config(command=self.listbox_fichiers_a_supprimer.yview)
         self.listbox_fichiers_a_supprimer.bind("<<ListboxSelect>>", self.on_selection_fichier_supprimer)
 
-        button_supprimer = tk.Button(frame_supprimer, text="Supprimer tous les fichiers", 
-                                   command=self.supprimer_tous_les_fichiers)
-        button_supprimer.pack(pady=(5, 5))
+        frame_boutons_supprimer = tk.Frame(frame_supprimer)
+        frame_boutons_supprimer.pack(pady=(5, 5))
+        tk.Button(frame_boutons_supprimer, text="Supprimer la sélection",
+                  command=self.supprimer_selection).pack(side=tk.LEFT, padx=(0, 5))
+        tk.Button(frame_boutons_supprimer, text="Supprimer tous les fichiers",
+                  command=self.supprimer_tous_les_fichiers).pack(side=tk.LEFT)
 
         # Frame pour la liste des fichiers à restaurer
         frame_restaurer = tk.Frame(frame_principal)
@@ -123,21 +139,25 @@ class Application:
         scrollbar_restaurer = tk.Scrollbar(frame_scroll_restaurer)
         scrollbar_restaurer.pack(side=tk.RIGHT, fill=tk.Y)
         
-        self.listbox_fichiers_a_restaurer = tk.Listbox(frame_scroll_restaurer, height=15, width=40, selectmode=tk.EXTENDED)
+        self.listbox_fichiers_a_restaurer = tk.Listbox(frame_scroll_restaurer, height=15, width=40,
+                                                       selectmode=tk.EXTENDED, exportselection=False)
         self.listbox_fichiers_a_restaurer.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         self.listbox_fichiers_a_restaurer.config(yscrollcommand=scrollbar_restaurer.set)
         scrollbar_restaurer.config(command=self.listbox_fichiers_a_restaurer.yview)
 
-        # Ajouter le bouton restaurer
-        button_restaurer = tk.Button(frame_restaurer, text="Restaurer les fichiers sélectionnés", 
-                                   command=self.restaurer_fichier_selectionne)
-        button_restaurer.pack(pady=(5, 5))
+        frame_boutons_restaurer = tk.Frame(frame_restaurer)
+        frame_boutons_restaurer.pack(pady=(5, 5))
+        tk.Button(frame_boutons_restaurer, text="Restaurer la sélection",
+                  command=self.restaurer_fichier_selectionne).pack(side=tk.LEFT, padx=(0, 5))
+        tk.Button(frame_boutons_restaurer, text="Tout restaurer",
+                  command=self.restaurer_tous_les_fichiers).pack(side=tk.LEFT)
 
         # Frame pour l'aperçu d'image à droite
         self.frame_apercu = tk.LabelFrame(frame_principal, text="Aperçu du fichier sélectionné")
-        self.frame_apercu.config(width=640, height=800)
+        self.frame_apercu.config(width=TAILLE_CADRE_APERCU[0], height=TAILLE_CADRE_APERCU[1])
         self.frame_apercu.grid(row=1, column=2, rowspan=3, padx=(10, 0), pady=10, sticky="nsew")
-        self.frame_apercu.grid_propagate(False)  # Empêche le redimensionnement auto
+        # Le cadre garde sa taille quel que soit son contenu, placé avec pack
+        self.frame_apercu.pack_propagate(False)
 
         # Widget image par défaut
         self.label_apercu = tk.Label(self.frame_apercu, text="Aucun fichier sélectionné", anchor="center")
@@ -181,7 +201,7 @@ class Application:
 
         for fichier in lister_fichiers_a_supprimer(self.base_dir, terrain):
             self.listbox_fichiers_a_supprimer.insert(tk.END, fichier)
-        for fichier in lister_fichiers_origin(self.base_dir, terrain):
+        for fichier in lister_fichiers_a_restaurer(self.base_dir, terrain):
             self.listbox_fichiers_a_restaurer.insert(tk.END, fichier)
         self.afficher_message(f"Fichiers à restaurer pour {terrain}")
 
@@ -244,14 +264,23 @@ class Application:
         if not fichiers:
             self.afficher_message(f"Aucun fichier à supprimer pour {terrain}.")
             return
-        if not messagebox.askyesno(
-            "Confirmer la suppression",
-            f"Supprimer {len(fichiers)} fichier(s) du terrain {terrain} ?\n\n"
-            "Ils seront d'abord sauvegardés dans Kneeboard_origin.",
-            icon="warning",
-            default="no",
-        ):
+        self.supprimer(terrain, fichiers)
+
+    def supprimer_selection(self):
+        terrain = self.combo_terrains.get()
+        selection = [self.listbox_fichiers_a_supprimer.get(i) for i in self.listbox_fichiers_a_supprimer.curselection()]
+        if not terrain or not selection:
+            self.afficher_message("Sélectionnez les fichiers à supprimer.", erreur=True)
             return
+        # Ne garder que les fichiers encore supprimables, jamais ceux qui sont conservés
+        fichiers = [f for f in lister_fichiers_a_supprimer(self.base_dir, terrain) if f in selection]
+        if not fichiers:
+            self.mettre_a_jour_listes()
+            return
+        self.supprimer(terrain, fichiers)
+
+    # Sauvegarde puis supprime les fichiers du terrain
+    def supprimer(self, terrain, fichiers):
         try:
             resultat = supprimer_fichiers(fichiers, self.base_dir, terrain)
         except SauvegardeErreur as e:
@@ -270,6 +299,18 @@ class Application:
             resultat = restaurer_fichiers(fichiers, self.base_dir, terrain)
             self.mettre_a_jour_listes()
             self.afficher_resultat(resultat, "restauré(s)")
+
+    def restaurer_tous_les_fichiers(self):
+        terrain = self.combo_terrains.get()
+        if not terrain:
+            return
+        fichiers = lister_fichiers_a_restaurer(self.base_dir, terrain)
+        if not fichiers:
+            self.afficher_message(f"Aucun fichier à restaurer pour {terrain}.")
+            return
+        resultat = restaurer_fichiers(fichiers, self.base_dir, terrain)
+        self.mettre_a_jour_listes()
+        self.afficher_resultat(resultat, "restauré(s)")
 
     # À appeler après mettre_a_jour_listes(), qui remplace le message affiché
     def afficher_resultat(self, resultat, action):
@@ -293,13 +334,12 @@ class Application:
             widget.destroy()
 
         ext = os.path.splitext(chemin_fichier)[1].lower()
-        if ext == ".png" or ext == ".jpg":  # Assurez-vous d'accepter les deux formats
+        if ext in EXTENSIONS_IMAGES:
             try:
-                # Charger l'image avec Pillow
-                image = Image.open(chemin_fichier)
-
-                # Redimensionner l'image à la taille souhaitée (par exemple 640x800)
-                image = image.resize((640, 800))
+                # Adapter l'image au cadre sans la déformer, puis fermer le fichier :
+                # sous Windows, un fichier ouvert ne peut pas être supprimé
+                with Image.open(chemin_fichier) as originale:
+                    image = redimensionner_apercu(originale)
 
                 # Convertir l'image pour l'utiliser avec Tkinter
                 self.apercu_img = ImageTk.PhotoImage(image)
@@ -310,23 +350,22 @@ class Application:
             except Exception as e:
                 tk.Label(self.frame_apercu, text=f"Erreur : {e}").pack()
         else:
-            tk.Label(self.frame_apercu, text="Seuls les fichiers PNG et JPG sont supportés.").pack()
+            tk.Label(self.frame_apercu, text="Seuls les fichiers PNG et JPEG sont supportés.").pack()
 
     def on_selection_fichier_restaurer(self, event):
-        terrain = self.combo_terrains.get()
-        selected = self.listbox_fichiers_a_restaurer.curselection()
-        if selected:
-            filename = self.listbox_fichiers_a_restaurer.get(selected[0])
-            chemin = os.path.join(self.base_dir, terrain, "Kneeboard_origin", filename)
-            self.afficher_apercu_fichier(chemin)
+        self.selection_changee(self.listbox_fichiers_a_restaurer, self.listbox_fichiers_a_supprimer, "Kneeboard_origin")
 
     def on_selection_fichier_supprimer(self, event):
-        terrain = self.combo_terrains.get()
-        selected = self.listbox_fichiers_a_supprimer.curselection()
-        if selected:
-            filename = self.listbox_fichiers_a_supprimer.get(selected[0])
-            chemin = os.path.join(self.base_dir, terrain, "Kneeboard", filename)
-            self.afficher_apercu_fichier(chemin)
+        self.selection_changee(self.listbox_fichiers_a_supprimer, self.listbox_fichiers_a_restaurer, "Kneeboard")
+
+    # L'aperçu montre le fichier sélectionné : sélectionner dans une liste vide l'autre
+    def selection_changee(self, listbox, autre_listbox, dossier):
+        selected = listbox.curselection()
+        if not selected:
+            return
+        autre_listbox.selection_clear(0, tk.END)
+        filename = listbox.get(selected[0])
+        self.afficher_apercu_fichier(os.path.join(self.base_dir, self.combo_terrains.get(), dossier, filename))
 
 if __name__ == "__main__":
     # Création de la fenêtre principale
