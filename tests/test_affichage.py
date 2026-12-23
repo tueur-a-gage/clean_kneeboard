@@ -594,6 +594,9 @@ def test_restaurer_tout(creer_app, terrains):
     app.restaurer_tout()
     assert (terrains / "A/Kneeboard/a.png").exists()
     assert (terrains / "B/Kneeboard/b.png").exists()
+    # Les cartes sont déplacées : les dossiers de sauvegarde vides sont supprimés
+    assert not (terrains / "A/Kneeboard_origin").exists()
+    assert not (terrains / "B/Kneeboard_origin").exists()
     assert app.label_message.cget("text") == "2 fichier(s) restauré(s) sur 2 terrain(s)."
     etats = etats_des_boutons(app)
     assert (etats["nettoyer_tout"], etats["restaurer_tout"]) == ("normal", "disabled")

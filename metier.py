@@ -82,19 +82,42 @@ def lister_fichiers_a_restaurer(base_dir, terrain):
         presents = {f.lower() for f in os.listdir(kneeboard_path)}
     return [f for f in lister_fichiers_origin(base_dir, terrain) if f.lower() not in presents]
 
-# Fonction pour restaurer des fichiers du répertoire origin
+# Restaure des fichiers de Kneeboard_origin : chacun est déplacé dans Kneeboard.
+# La sauvegarde n'est supprimée qu'une fois la copie vérifiée identique ; si elle ne
+# peut pas l'être, le fichier reste restauré et l'échec est signalé. Kneeboard_origin
+# est supprimé quand il est vide.
 def restaurer_fichiers(fichiers, base_dir, terrain):
     kneeboard_origin_path = chemin_sauvegarde(base_dir, terrain)
     kneeboard_path = chemin_kneeboard(base_dir, terrain)
     resultat = Resultat()
     for fichier in fichiers:
+        sauvegarde = os.path.join(kneeboard_origin_path, fichier)
+        copie = os.path.join(kneeboard_path, fichier)
         try:
             os.makedirs(kneeboard_path, exist_ok=True)
-            copier_fichier(os.path.join(kneeboard_origin_path, fichier), os.path.join(kneeboard_path, fichier))
+            copier_fichier(sauvegarde, copie)
             resultat.reussis.append(fichier)
         except OSError as e:
             resultat.echecs[fichier] = str(e)
+            continue
+        try:
+            if not filecmp.cmp(sauvegarde, copie, shallow=False):
+                raise OSError("la copie restaurée diffère de la sauvegarde")
+            os.remove(sauvegarde)
+        except OSError as e:
+            resultat.echecs[fichier] = f"Restauré, mais la sauvegarde est conservée : {e}"
+    supprimer_sauvegarde_vide(base_dir, terrain)
     return resultat
+
+
+# Supprime le dossier Kneeboard_origin d'un terrain s'il est vide
+def supprimer_sauvegarde_vide(base_dir, terrain):
+    dossier = chemin_sauvegarde(base_dir, terrain)
+    try:
+        if os.path.isdir(dossier) and not os.listdir(dossier):
+            os.rmdir(dossier)
+    except OSError:
+        pass
 
 # Fonction pour sauvegarder un fichier dans le répertoire origin.
 # Une sauvegarde existante n'est jamais écrasée : si son contenu diffère,
