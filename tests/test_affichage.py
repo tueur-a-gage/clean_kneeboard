@@ -943,3 +943,9 @@ def test_pas_de_mods_configures(root, dcs, terrains, monkeypatch):
     app.choisir_terrain("B")
     assert app.label_message.cget("text") == "Pas de mods configurés"
     assert etats_des_boutons(app)["nettoyer_tout"] == "normal"
+
+
+# L'application s'ouvre même si son icône est illisible : seul ce test le signalerait
+@pytest.mark.skipif(sys.platform != "win32", reason="icônes .ico de Windows")
+def test_windows_lit_l_icone(root):
+    root.iconbitmap(os.path.join(os.path.dirname(affichage.__file__), "icone.ico"))

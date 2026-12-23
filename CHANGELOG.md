@@ -6,6 +6,10 @@ Les numéros de version suivent `vX.Y.Z` : Z pour une correction, Y pour une nou
 
 ## Non publié
 
+### Nouveautés
+
+- L'icône de l'application est le logo de la 3rd Wing, à la place de celui de DCS World. (PR [#57](https://github.com/tueur-a-gage/clean_kneeboard/pull/57))
+
 ### Sécurité
 
 - Chaque release donne l'empreinte SHA-256 de l'exe, et le README explique comment la vérifier. Les vulnérabilités connues des dépendances sont recherchées chaque semaine. (issue [#53](https://github.com/tueur-a-gage/clean_kneeboard/issues/53), PR [#55](https://github.com/tueur-a-gage/clean_kneeboard/pull/55))
