@@ -3,5 +3,10 @@ line-length = 120
 target-version = "py313"
 
 [lint]
-# E et W : style, F : erreurs probables, B : pièges courants, I : ordre des imports
-select = ["E", "W", "F", "B", "I"]
+# E et W : style, F : erreurs probables, B : pièges courants, I : ordre des imports,
+# S : sécurité
+select = ["E", "W", "F", "B", "I", "S"]
+
+[lint.per-file-ignores]
+# assert est la façon normale d'écrire un test avec pytest
+"tests/*" = ["S101"]

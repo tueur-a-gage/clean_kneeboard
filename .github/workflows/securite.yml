@@ -1,0 +1,36 @@
+name: Sécurité
+
+# Cherche les vulnérabilités connues dans les dépendances : à chaque pull request, sur main,
+# et chaque lundi, car une faille peut être découverte sans que le code change.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependances:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Installer les dépendances
+        run: pip install -r requirements-dev.txt
+
+      - name: Vulnérabilités connues
+        # CVE-2026-137940 : plantage dans ImageMath de Pillow, que l'application n'utilise pas.
+        # Pas encore de version corrigée ; exception à retirer avec l'issue #54.
+        run: pip-audit -r requirements-dev.txt --ignore-vuln CVE-2026-137940
