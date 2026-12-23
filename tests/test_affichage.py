@@ -507,7 +507,7 @@ def test_liste_des_terrains_avec_statut_et_compteurs(creer_app):
     assert ligne(app, "A") == ("d'origine", (1, 0, 1))
     assert ligne(app, "B") == ("nettoyé", (0, 1, 1))
     assert ligne(app, "C") == ("partiel", (1, 1, 0))
-    textes = [label.cget("text") for label in app.labels_totaux.values()]
+    textes = [label.cget("text") for label in app.labels_totaux.values() if label.winfo_manager()]
     assert textes == ["Nettoyés : 1", "D'origine : 1", "Partiels : 1", "Rien à gérer : 1"]
     app.check_terrains_vides.invoke()
     assert choix(app) == ("A", "B", "C", "D")
@@ -815,3 +815,26 @@ def test_la_fenetre_s_agrandit_pour_un_message_long(creer_app, root, monkeypatch
     monkeypatch.setattr(root, "winfo_height", lambda: 5000)
     app.afficher_message("Court")
     assert len(tailles) == 1
+
+
+# Un terrain illisible est signalé, et les autres restent utilisables (#34)
+def test_terrain_illisible(creer_app, monkeypatch):
+    listdir = os.listdir
+
+    def lister(chemin):
+        if os.path.basename(os.path.dirname(str(chemin))) == "B":
+            raise PermissionError("accès refusé")
+        return listdir(chemin)
+
+    app = creer_app("A/Kneeboard/a.png", "B/Kneeboard/b.png", terrains=("A", "B"))
+    assert not app.labels_totaux[affichage.ILLISIBLE].winfo_manager()
+    monkeypatch.setattr(affichage.os, "listdir", lister)
+    app.mettre_a_jour_listes()
+    assert choix(app) == ("A", "B")
+    assert app.labels_totaux[affichage.ILLISIBLE].winfo_manager() == "grid"
+    app.choisir_terrain("B")
+    assert etat(app) == ("B", (), ())
+    assert "accès refusé" in app.label_message.cget("text") and app.message_erreur
+    app.choisir_terrain("A")
+    assert etat(app) == ("A", ("a.png",), ())
+    assert app.label_message.cget("text") == ""

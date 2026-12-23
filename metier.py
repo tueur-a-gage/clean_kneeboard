@@ -40,11 +40,29 @@ class Resultat:
     echecs: dict = field(default_factory=dict)  # nom du fichier -> message d'erreur
 
 
-# Copie via un fichier temporaire, pour ne jamais laisser de fichier tronqué à destination
+# Suffixe des copies en cours. Un arrêt brutal peut en laisser une : elle n'est pas une fiche.
+SUFFIXE_TEMPORAIRE = ".clean_kneeboard.tmp"
+
+
+def est_temporaire(nom):
+    return nom.lower().endswith(SUFFIXE_TEMPORAIRE)
+
+
+# Compare le contenu de deux fichiers. filecmp garde ses résultats en mémoire selon la taille
+# et la date, que copy2 recopie : le cache est vidé pour toujours relire les fichiers.
+def sont_identiques(fichier1, fichier2):
+    filecmp.clear_cache()
+    return filecmp.cmp(fichier1, fichier2, shallow=False)
+
+
+# Copie via un fichier temporaire, comparé à l'original avant de prendre son nom définitif,
+# pour ne jamais laisser de fichier tronqué à destination
 def copier_fichier(src, dest):
-    temporaire = dest + ".tmp"
+    temporaire = dest + SUFFIXE_TEMPORAIRE
     try:
         shutil.copy2(src, temporaire)
+        if not sont_identiques(src, temporaire):
+            raise OSError("la copie diffère de l'original")
         os.replace(temporaire, dest)
     except OSError:
         if os.path.exists(temporaire):
@@ -58,7 +76,7 @@ def lister_fichiers_a_supprimer(base_dir, terrain):
     if os.path.isdir(kneeboard_path):
         fichiers_cibles = [
             f for f in os.listdir(kneeboard_path)
-            if not est_conservee(f) and os.path.isfile(os.path.join(kneeboard_path, f))
+            if not est_conservee(f) and not est_temporaire(f) and os.path.isfile(os.path.join(kneeboard_path, f))
         ]
     return sorted(fichiers_cibles, key=str.lower)
 
@@ -69,7 +87,7 @@ def lister_fichiers_origin(base_dir, terrain):
     if os.path.isdir(kneeboard_origin_path):
         fichiers_origin = [
             f for f in os.listdir(kneeboard_origin_path)
-            if os.path.isfile(os.path.join(kneeboard_origin_path, f))
+            if not est_temporaire(f) and os.path.isfile(os.path.join(kneeboard_origin_path, f))
         ]
     return sorted(fichiers_origin, key=str.lower)
 
@@ -84,8 +102,9 @@ def lister_fichiers_a_restaurer(base_dir, terrain):
 
 # Restaure des fichiers de Kneeboard_origin : chacun est déplacé dans Kneeboard.
 # La sauvegarde n'est supprimée qu'une fois la copie vérifiée identique ; si elle ne
-# peut pas l'être, le fichier reste restauré et l'échec est signalé. Kneeboard_origin
-# est supprimé quand il est vide.
+# peut pas l'être, le fichier reste restauré et l'échec est signalé. Un fichier différent
+# déjà présent dans Kneeboard n'est jamais remplacé : il n'a pas de sauvegarde.
+# Kneeboard_origin est supprimé quand il est vide.
 def restaurer_fichiers(fichiers, base_dir, terrain):
     kneeboard_origin_path = chemin_sauvegarde(base_dir, terrain)
     kneeboard_path = chemin_kneeboard(base_dir, terrain)
@@ -95,13 +114,17 @@ def restaurer_fichiers(fichiers, base_dir, terrain):
         copie = os.path.join(kneeboard_path, fichier)
         try:
             os.makedirs(kneeboard_path, exist_ok=True)
-            copier_fichier(sauvegarde, copie)
+            if not os.path.lexists(copie):
+                copier_fichier(sauvegarde, copie)
+            elif not sont_identiques(sauvegarde, copie):
+                raise OSError("une carte différente du même nom est déjà dans Kneeboard, "
+                              "elle n'a pas été remplacée")
             resultat.reussis.append(fichier)
         except OSError as e:
             resultat.echecs[fichier] = str(e)
             continue
         try:
-            if not filecmp.cmp(sauvegarde, copie, shallow=False):
+            if not sont_identiques(sauvegarde, copie):
                 raise OSError("la copie restaurée diffère de la sauvegarde")
             os.remove(sauvegarde)
         except OSError as e:
@@ -130,7 +153,7 @@ def sauvegarder_fichier(fichier, base_dir, terrain):
     dest = os.path.join(kneeboard_origin_path, fichier)
     numero = 2
     while os.path.exists(dest):
-        if os.path.isfile(dest) and filecmp.cmp(src, dest, shallow=False):
+        if os.path.isfile(dest) and sont_identiques(src, dest):
             return
         dest = os.path.join(kneeboard_origin_path, f"{nom} ({numero}){extension}")
         numero += 1
@@ -183,7 +206,7 @@ def lister_fichiers_conserves(base_dir, terrain):
     if not os.path.isdir(kneeboard_path):
         return []
     return sorted((f for f in os.listdir(kneeboard_path)
-                   if est_conservee(f) and os.path.isfile(os.path.join(kneeboard_path, f))), key=str.lower)
+                   if est_conservee(f) and not est_temporaire(f) and os.path.isfile(os.path.join(kneeboard_path, f))), key=str.lower)
 
 
 # Statut d'un terrain, selon ses fiches de DCS
@@ -191,7 +214,8 @@ NETTOYE = "nettoyé"           # aucune fiche de DCS présente, au moins une ret
 D_ORIGINE = "d'origine"       # des fiches de DCS présentes, aucune retirée
 PARTIEL = "partiel"           # des fiches de DCS présentes, d'autres retirées
 RIEN_A_GERER = "rien à gérer" # aucune fiche de DCS, ni présente ni retirée
-STATUTS = (NETTOYE, D_ORIGINE, PARTIEL, RIEN_A_GERER)
+ILLISIBLE = "illisible"       # un dossier du terrain ne peut pas être lu
+STATUTS = (NETTOYE, D_ORIGINE, PARTIEL, RIEN_A_GERER, ILLISIBLE)
 
 
 @dataclass
@@ -199,9 +223,12 @@ class Compteurs:
     presentes: int = 0  # fiches de DCS dans Kneeboard, à retirer
     retirees: int = 0   # fiches sauvegardées dans Kneeboard_origin et absentes de Kneeboard
     mods: int = 0       # fiches des mods, conservées dans Kneeboard
+    erreur: str = ""    # raison pour laquelle le terrain ne peut pas être lu
 
     @property
     def statut(self):
+        if self.erreur:
+            return ILLISIBLE
         if self.presentes and self.retirees:
             return PARTIEL
         if self.presentes:
@@ -211,12 +238,16 @@ class Compteurs:
         return RIEN_A_GERER
 
 
+# Un terrain illisible n'empêche pas de compter les fiches des autres
 def compter(base_dir, terrain):
-    return Compteurs(
-        presentes=len(lister_fichiers_a_supprimer(base_dir, terrain)),
-        retirees=len(lister_fichiers_a_restaurer(base_dir, terrain)),
-        mods=len(lister_fichiers_conserves(base_dir, terrain)),
-    )
+    try:
+        return Compteurs(
+            presentes=len(lister_fichiers_a_supprimer(base_dir, terrain)),
+            retirees=len(lister_fichiers_a_restaurer(base_dir, terrain)),
+            mods=len(lister_fichiers_conserves(base_dir, terrain)),
+        )
+    except OSError as e:
+        return Compteurs(erreur=str(e))
 
 
 # Ajoute le résultat d'un terrain à celui de tous les terrains, les noms
@@ -229,11 +260,16 @@ def ajouter_resultat(total, resultat, terrain):
 # Retire les fiches de DCS de tous les terrains, en conservant celles des mods.
 # Chaque terrain est traité comme par supprimer_fichiers : tout est sauvegardé avant
 # la moindre suppression. Si une sauvegarde échoue, ce terrain n'est pas touché et
-# l'erreur est notée sous son nom ; les autres terrains sont traités.
+# l'erreur est notée sous son nom ; les autres terrains sont traités. De même si
+# un terrain ne peut pas être lu.
 def nettoyer_tous_les_terrains(base_dir, terrains):
     total = Resultat()
     for terrain in terrains:
-        fichiers = lister_fichiers_a_supprimer(base_dir, terrain)
+        try:
+            fichiers = lister_fichiers_a_supprimer(base_dir, terrain)
+        except OSError as e:
+            total.echecs[terrain] = f"Lecture impossible : {e}"
+            continue
         if not fichiers:
             continue
         try:
@@ -245,11 +281,16 @@ def nettoyer_tous_les_terrains(base_dir, terrains):
     return total
 
 
-# Remet les fiches d'origine de tous les terrains
+# Remet les fiches d'origine de tous les terrains. Un terrain illisible est signalé,
+# les autres sont traités.
 def restaurer_tous_les_terrains(base_dir, terrains):
     total = Resultat()
     for terrain in terrains:
-        fichiers = lister_fichiers_a_restaurer(base_dir, terrain)
+        try:
+            fichiers = lister_fichiers_a_restaurer(base_dir, terrain)
+        except OSError as e:
+            total.echecs[terrain] = f"Lecture impossible : {e}"
+            continue
         if fichiers:
             ajouter_resultat(total, restaurer_fichiers(fichiers, base_dir, terrain), terrain)
     return total

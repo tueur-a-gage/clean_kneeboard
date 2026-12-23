@@ -328,10 +328,11 @@ def test_copie_echouee_garde_la_sauvegarde(tmp_path, monkeypatch):
     assert (tmp_path / TERRAIN / "Kneeboard_origin" / "a.png").read_text() == f"contenu {TERRAIN}/Kneeboard_origin/a.png"
 
 
-# Une copie différente de la sauvegarde ne la fait pas supprimer
+# La copie est de nouveau comparée une fois en place : différente, elle ne fait pas supprimer la sauvegarde
 def test_copie_differente_garde_la_sauvegarde(tmp_path, monkeypatch):
     creer(tmp_path, f"{TERRAIN}/Kneeboard_origin/a.png")
-    monkeypatch.setattr(metier.filecmp, "cmp", lambda *args, **kwargs: False)
+    comparaisons = iter([True, False])
+    monkeypatch.setattr(metier, "sont_identiques", lambda *args: next(comparaisons))
     resultat = metier.restaurer_fichiers(["a.png"], tmp_path, TERRAIN)
     assert resultat.reussis == ["a.png"]
     assert "sauvegarde est conservée" in resultat.echecs["a.png"]
@@ -362,3 +363,117 @@ def test_restaurer_tous_les_terrains_fait_le_menage(tmp_path):
     assert not (tmp_path / "A/Kneeboard_origin").exists()
     assert not (tmp_path / "B/Kneeboard_origin").exists()
     assert noms(tmp_path / "B/Kneeboard") == ["04_AD_Day_b.png", "b.png"]
+
+
+# Une carte remise par DCS ou un mod depuis l'affichage de la liste n'a pas de sauvegarde (#32)
+def test_restaurer_ne_remplace_pas_une_carte_differente(tmp_path, kneeboard, origin):
+    origin.mkdir()
+    (origin / "a.png").write_text("ancienne version")
+    resultat = metier.restaurer_fichiers(["a.png"], tmp_path, TERRAIN)
+    assert resultat.reussis == []
+    assert "n'a pas été remplacée" in resultat.echecs["a.png"]
+    assert (kneeboard / "a.png").read_text() == "contenu a.png"
+    assert (origin / "a.png").read_text() == "ancienne version"
+
+
+def test_restaurer_une_carte_deja_presente_et_identique(tmp_path, kneeboard, origin):
+    origin.mkdir()
+    (origin / "a.png").write_text("contenu a.png")
+    resultat = metier.restaurer_fichiers(["a.png"], tmp_path, TERRAIN)
+    assert resultat.reussis == ["a.png"] and resultat.echecs == {}
+    assert (kneeboard / "a.png").read_text() == "contenu a.png"
+    assert not origin.exists()
+
+
+# Copie de même taille et de même date que l'original, mais au contenu abîmé, sans erreur signalée
+def copie_abimee(src, dest):
+    with open(src, "rb") as f:
+        contenu = f.read()
+    with open(dest, "wb") as f:
+        f.write(b"?" * len(contenu))
+    metier.shutil.copystat(src, dest)
+
+
+# Une sauvegarde abîmée ne permet pas de supprimer la carte (#33)
+def test_sauvegarde_abimee_annule_la_suppression(tmp_path, kneeboard, origin, monkeypatch):
+    monkeypatch.setattr(metier.shutil, "copy2", copie_abimee)
+    with pytest.raises(metier.SauvegardeErreur, match="diffère de l'original"):
+        supprimer_tout(tmp_path)
+    assert noms(kneeboard) == ["04_AD_Day_base.png", "a.png", "b.png"]
+    assert noms(origin) == []
+
+
+def test_restauration_abimee_garde_la_sauvegarde(tmp_path, origin, monkeypatch):
+    creer(tmp_path, f"{TERRAIN}/Kneeboard_origin/a.png")
+    monkeypatch.setattr(metier.shutil, "copy2", copie_abimee)
+    resultat = metier.restaurer_fichiers(["a.png"], tmp_path, TERRAIN)
+    assert resultat.reussis == [] and list(resultat.echecs) == ["a.png"]
+    assert noms(origin) == ["a.png"]
+    assert noms(tmp_path / TERRAIN / "Kneeboard") == []
+
+
+# Le contenu est relu même si un fichier de même nom, taille et date a déjà été comparé
+def test_comparaison_sans_cache(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    for contenu, identiques in (("abc", True), ("xyz", False)):
+        a.write_text("abc")
+        b.write_text(contenu)
+        for fichier in (a, b):
+            os.utime(fichier, (1000, 1000))
+        assert metier.sont_identiques(a, b) == identiques
+
+
+# Dossier qui ne peut pas être lu, sur un seul terrain
+def rendre_illisible(monkeypatch, terrain):
+    listdir = os.listdir
+
+    def lister(chemin):
+        if os.path.basename(os.path.dirname(str(chemin))) == terrain:
+            raise PermissionError("accès refusé")
+        return listdir(chemin)
+
+    monkeypatch.setattr(metier.os, "listdir", lister)
+
+
+# Un terrain illisible n'interrompt pas les actions sur les autres (#34)
+@pytest.mark.parametrize("action, depart, arrivee", [
+    (metier.nettoyer_tous_les_terrains, "Kneeboard", "Kneeboard_origin"),
+    (metier.restaurer_tous_les_terrains, "Kneeboard_origin", "Kneeboard"),
+])
+def test_terrain_illisible_n_interrompt_pas_les_autres(tmp_path, monkeypatch, action, depart, arrivee):
+    creer(tmp_path, *(f"{t}/{depart}/c.png" for t in "ABC"))
+    rendre_illisible(monkeypatch, "B")
+    resultat = action(tmp_path, ["A", "B", "C"])
+    assert resultat.reussis == ["A/c.png", "C/c.png"]
+    assert list(resultat.echecs) == ["B"] and "accès refusé" in resultat.echecs["B"]
+    assert (tmp_path / "C" / arrivee / "c.png").exists()
+    assert (tmp_path / "B" / depart / "c.png").exists()
+
+
+def test_compter_un_terrain_illisible(tmp_path, monkeypatch):
+    creer(tmp_path, "B/Kneeboard/c.png")
+    rendre_illisible(monkeypatch, "B")
+    compteurs = metier.compter(tmp_path, "B")
+    assert compteurs.statut == metier.ILLISIBLE and "accès refusé" in compteurs.erreur
+
+
+# Une copie interrompue par un arrêt brutal n'est pas une carte (#35)
+def test_copie_interrompue_absente_des_listes(tmp_path, monkeypatch):
+    class Arret(BaseException):
+        pass
+
+    def arreter(*args):
+        raise Arret
+
+    creer(tmp_path, f"{TERRAIN}/Kneeboard/a.png", f"{TERRAIN}/Kneeboard/04_AD_Day_a.png",
+          f"{TERRAIN}/Kneeboard_origin/b.png")
+    dossier = tmp_path / TERRAIN
+    monkeypatch.setattr(metier.os, "replace", arreter)
+    for src, dest in (("Kneeboard/a.png", "Kneeboard_origin/a.png"), ("Kneeboard_origin/b.png", "Kneeboard/b.png"),
+                      ("Kneeboard/04_AD_Day_a.png", "Kneeboard/04_AD_Day_b.png")):
+        with pytest.raises(Arret):
+            metier.copier_fichier(str(dossier / src), str(dossier / dest))
+    assert len(noms(dossier / "Kneeboard")) == 4 and len(noms(dossier / "Kneeboard_origin")) == 2
+    assert metier.lister_fichiers_a_supprimer(tmp_path, TERRAIN) == ["a.png"]
+    assert metier.lister_fichiers_origin(tmp_path, TERRAIN) == ["b.png"]
+    assert metier.lister_fichiers_conserves(tmp_path, TERRAIN) == ["04_AD_Day_a.png"]
