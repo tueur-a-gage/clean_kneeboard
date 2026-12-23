@@ -54,8 +54,9 @@ def test_sauvegarde_differente_jamais_ecrasee(tmp_path, kneeboard, origin):
     origin.mkdir()
     (origin / "a.png").write_text("ancienne version")
     supprimer_tout(tmp_path)
-    assert (origin / "a.png").read_text() == "ancienne version"
-    assert (origin / "a (2).png").read_text() == "contenu a.png"
+    archives = list((origin / "anciennes").rglob("a.png"))
+    assert [a.read_text() for a in archives] == ["ancienne version"]
+    assert (origin / "a.png").read_text() == "contenu a.png"
 
 
 def test_sauvegarde_identique_pas_dupliquee(tmp_path, kneeboard, origin):
@@ -477,3 +478,58 @@ def test_copie_interrompue_absente_des_listes(tmp_path, monkeypatch):
     assert metier.lister_fichiers_a_supprimer(tmp_path, TERRAIN) == ["a.png"]
     assert metier.lister_fichiers_origin(tmp_path, TERRAIN) == ["b.png"]
     assert metier.lister_fichiers_conserves(tmp_path, TERRAIN) == ["04_AD_Day_a.png"]
+
+
+# Contenu des fichiers d'un dossier, selon leur chemin
+def contenus(dossier):
+    return {p.relative_to(dossier).as_posix(): p.read_text() for p in dossier.rglob("*") if p.is_file()}
+
+
+# DCS met à jour une carte déjà retirée : seule la version récente est restaurée,
+# sous son nom, et les anciennes sont gardées (#36)
+def test_mise_a_jour_de_dcs_puis_restauration(tmp_path, monkeypatch):
+    monkeypatch.setattr(metier, "date_du_jour", lambda: "2026-01-31")
+    kneeboard, origin = tmp_path / "T/Kneeboard", tmp_path / "T/Kneeboard_origin"
+    kneeboard.mkdir(parents=True)
+    for version in ("v1", "v2", "v3"):
+        (kneeboard / "a.png").write_text(version)
+        assert metier.nettoyer_tous_les_terrains(tmp_path, ["T"]).echecs == {}
+    anciennes = {"anciennes/2026-01-31/a.png": "v1", "anciennes/2026-01-31 (2)/a.png": "v2"}
+    assert contenus(origin) == {"a.png": "v3", **anciennes}
+    assert metier.lister_fichiers_a_restaurer(tmp_path, "T") == ["a.png"]
+    assert metier.restaurer_tous_les_terrains(tmp_path, ["T"]).reussis == ["T/a.png"]
+    assert contenus(kneeboard) == {"a.png": "v3"}
+    assert contenus(origin) == anciennes
+    assert metier.compter(tmp_path, "T").statut == metier.D_ORIGINE
+
+
+# L'ancienne sauvegarde ne bouge pas tant que la nouvelle copie n'est pas vérifiée
+def test_copie_abimee_n_archive_pas_l_ancienne_sauvegarde(tmp_path, kneeboard, origin, monkeypatch):
+    origin.mkdir()
+    (origin / "a.png").write_text("ancienne version")
+    monkeypatch.setattr(metier.shutil, "copy2", copie_abimee)
+    with pytest.raises(metier.SauvegardeErreur):
+        supprimer_tout(tmp_path)
+    assert contenus(origin) == {"a.png": "ancienne version"}
+    assert (kneeboard / "a.png").read_text() == "contenu a.png"
+
+
+# Si l'ancienne sauvegarde ne peut pas être déplacée, elle n'est pas écrasée et rien n'est supprimé
+def test_archivage_impossible_annule_la_suppression(tmp_path, kneeboard, origin, monkeypatch):
+    def rename(src, dest):
+        raise PermissionError("accès refusé")
+
+    origin.mkdir()
+    (origin / "a.png").write_text("ancienne version")
+    monkeypatch.setattr(metier.os, "rename", rename)
+    with pytest.raises(metier.SauvegardeErreur, match="accès refusé"):
+        supprimer_tout(tmp_path)
+    assert contenus(origin) == {"a.png": "ancienne version"}
+    assert noms(kneeboard) == ["04_AD_Day_base.png", "a.png", "b.png"]
+
+
+def test_dossier_du_meme_nom_que_la_carte_annule_la_suppression(tmp_path, kneeboard, origin):
+    (origin / "a.png").mkdir(parents=True)
+    with pytest.raises(metier.SauvegardeErreur, match="n'est pas un fichier"):
+        supprimer_tout(tmp_path)
+    assert noms(kneeboard) == ["04_AD_Day_base.png", "a.png", "b.png"]

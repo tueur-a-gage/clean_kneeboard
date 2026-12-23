@@ -3,6 +3,7 @@ import os
 import re
 import shutil
 from dataclasses import dataclass, field
+from datetime import date
 
 
 # Préfixes des fiches ajoutées par les mods de kneeboards : elles sont conservées
@@ -20,6 +21,9 @@ def est_conservee(nom):
 # Dossiers d'un terrain : les fiches lues par DCS, et leur sauvegarde
 DOSSIER_KNEEBOARD = "Kneeboard"
 DOSSIER_SAUVEGARDE = "Kneeboard_origin"
+# Dans Kneeboard_origin : les sauvegardes remplacées par une version plus récente,
+# dans un sous-dossier par date. Elles ne sont ni restaurées, ni supprimées.
+DOSSIER_ANCIENNES = "anciennes"
 
 
 def chemin_kneeboard(base_dir, terrain):
@@ -56,13 +60,16 @@ def sont_identiques(fichier1, fichier2):
 
 
 # Copie via un fichier temporaire, comparé à l'original avant de prendre son nom définitif,
-# pour ne jamais laisser de fichier tronqué à destination
-def copier_fichier(src, dest):
+# pour ne jamais laisser de fichier tronqué à destination. avant_remplacement est appelée
+# une fois la copie vérifiée, juste avant qu'elle prenne son nom.
+def copier_fichier(src, dest, avant_remplacement=None):
     temporaire = dest + SUFFIXE_TEMPORAIRE
     try:
         shutil.copy2(src, temporaire)
         if not sont_identiques(src, temporaire):
             raise OSError("la copie diffère de l'original")
+        if avant_remplacement:
+            avant_remplacement()
         os.replace(temporaire, dest)
     except OSError:
         if os.path.exists(temporaire):
@@ -142,22 +149,38 @@ def supprimer_sauvegarde_vide(base_dir, terrain):
     except OSError:
         pass
 
-# Fonction pour sauvegarder un fichier dans le répertoire origin.
-# Une sauvegarde existante n'est jamais écrasée : si son contenu diffère,
-# le fichier est sauvegardé sous un autre nom, par exemple "carte (2).png".
+def date_du_jour():
+    return date.today().isoformat()
+
+
+# Déplace une sauvegarde dans anciennes/<date>, sous le même nom. Si une version du même
+# jour y est déjà, le dossier suivant est utilisé : « <date> (2) », etc.
+def archiver_sauvegarde(fichier, base_dir, terrain):
+    kneeboard_origin_path = chemin_sauvegarde(base_dir, terrain)
+    jour = os.path.join(kneeboard_origin_path, DOSSIER_ANCIENNES, date_du_jour())
+    dossier = jour
+    numero = 2
+    while os.path.lexists(os.path.join(dossier, fichier)):
+        dossier = f"{jour} ({numero})"
+        numero += 1
+    os.makedirs(dossier, exist_ok=True)
+    os.rename(os.path.join(kneeboard_origin_path, fichier), os.path.join(dossier, fichier))
+
+
+# Fonction pour sauvegarder un fichier dans le répertoire origin, sous son nom.
+# Une sauvegarde existante n'est jamais écrasée : si son contenu diffère, DCS a installé
+# une autre version de la carte depuis. L'ancienne sauvegarde est alors archivée, une fois
+# la nouvelle copie vérifiée, et seule la version la plus récente sera restaurée.
 def sauvegarder_fichier(fichier, base_dir, terrain):
     src = os.path.join(chemin_kneeboard(base_dir, terrain), fichier)
-    kneeboard_origin_path = chemin_sauvegarde(base_dir, terrain)
-    os.makedirs(kneeboard_origin_path, exist_ok=True)
-    nom, extension = os.path.splitext(fichier)
-    dest = os.path.join(kneeboard_origin_path, fichier)
-    numero = 2
-    while os.path.exists(dest):
-        if os.path.isfile(dest) and sont_identiques(src, dest):
-            return
-        dest = os.path.join(kneeboard_origin_path, f"{nom} ({numero}){extension}")
-        numero += 1
-    copier_fichier(src, dest)
+    dest = os.path.join(chemin_sauvegarde(base_dir, terrain), fichier)
+    os.makedirs(chemin_sauvegarde(base_dir, terrain), exist_ok=True)
+    if not os.path.lexists(dest):
+        copier_fichier(src, dest)
+    elif not os.path.isfile(dest):
+        raise OSError(f"{dest} existe et n'est pas un fichier")
+    elif not sont_identiques(src, dest):
+        copier_fichier(src, dest, lambda: archiver_sauvegarde(fichier, base_dir, terrain))
 
 # Fonction pour supprimer des fichiers d'un terrain, après les avoir tous sauvegardés
 def supprimer_fichiers(fichiers, base_dir, terrain):

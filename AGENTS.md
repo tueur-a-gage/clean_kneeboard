@@ -22,7 +22,7 @@ Tout est en français : identifiants, commentaires, messages de l'interface, mes
 L'application agit sur l'installation DCS réelle de l'utilisateur. Une erreur peut faire perdre des fichiers.
 
 - Ne jamais supprimer un fichier de `Kneeboard` sans l'avoir sauvegardé dans `Kneeboard_origin`.
-- Ne jamais écraser une sauvegarde existante dans `Kneeboard_origin`.
+- Ne jamais écraser une sauvegarde existante dans `Kneeboard_origin`. Remplacée par une version plus récente de la carte, elle est déplacée dans `Kneeboard_origin/anciennes/<date>`, une fois la nouvelle copie vérifiée identique. Les anciennes versions ne sont jamais supprimées.
 - Ne supprimer une sauvegarde de `Kneeboard_origin` qu'après sa restauration, une fois la copie dans `Kneeboard` vérifiée identique. Le dossier `Kneeboard_origin` n'est supprimé que s'il est vide.
 - Ne jamais lancer l'application ni un test sur un vrai dossier DCS : les tests utilisent `tmp_path`.
 - Les fiches des mods, dont le nom commence par un des préfixes de `PREFIXES_CONSERVES` (`metier.py`), sont conservées lors de la suppression.
