@@ -10,6 +10,10 @@ Les numéros de version suivent `vX.Y.Z` : Z pour une correction, Y pour une nou
 
 - Chaque release a une attestation de provenance, qui prouve que l'exe a été généré par ce dépôt ; le README explique comment la vérifier. Les failles du code sont recherchées à chaque modification et chaque semaine. (issue [#53](https://github.com/tueur-a-gage/clean_kneeboard/issues/53), PR [#60](https://github.com/tueur-a-gage/clean_kneeboard/pull/60))
 
+### Interne
+
+- Essai d'une version en dossier zippé, pour réduire les fausses alertes ; les releases ne changent pas. Le démarrage de l'exe est vérifié à chaque modification. (issue [#50](https://github.com/tueur-a-gage/clean_kneeboard/issues/50), PR [#61](https://github.com/tueur-a-gage/clean_kneeboard/pull/61))
+
 ## [v1.4.1](https://github.com/tueur-a-gage/clean_kneeboard/releases/tag/v1.4.1) — 23 décembre 2026
 
 ### Nouveautés

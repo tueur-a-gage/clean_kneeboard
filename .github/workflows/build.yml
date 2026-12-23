@@ -56,6 +56,32 @@ jobs:
       - name: Générer l'exe
         run: pyinstaller --clean --noconfirm CleanKneeboard.spec
 
+      # config.json est créé par l'application au lancement : sa présence prouve que le code
+      # Python s'exécute, ce qu'un processus en vie ne prouve pas (message d'erreur de PyInstaller).
+      - name: Démarrage des deux formes de l'exe
+        shell: pwsh
+        run: |
+          foreach ($exe in "dist\CleanKneeboard.exe", "dist\CleanKneeboard\CleanKneeboard.exe") {
+            $env:APPDATA = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid())
+            New-Item -ItemType Directory $env:APPDATA | Out-Null
+            $config = Join-Path $env:APPDATA "CleanKneeboard\config.json"
+            $erreurs = Join-Path $env:APPDATA "CleanKneeboard\erreurs.log"
+            $chrono = [Diagnostics.Stopwatch]::StartNew()
+            $processus = Start-Process $exe -PassThru
+            while (-not (Test-Path $config) -and $chrono.Elapsed.TotalSeconds -lt 30) {
+              Start-Sleep -Milliseconds 50
+            }
+            $duree = $chrono.Elapsed.TotalSeconds
+            # Laisser la fenêtre s'ouvrir
+            Start-Sleep -Seconds 5
+            $actif = -not $processus.HasExited
+            Get-Process CleanKneeboard -ErrorAction SilentlyContinue | Stop-Process -Force
+            if (Test-Path $erreurs) { Get-Content $erreurs; throw "$exe : erreur au démarrage" }
+            if (-not (Test-Path $config)) { throw "$exe : l'application n'a pas démarré" }
+            if (-not $actif) { throw "$exe : l'application s'est arrêtée" }
+            "{0} : démarré en {1:N1} s" -f $exe, $duree
+          }
+
       - name: Empreinte de l'exe
         shell: bash
         run: |
@@ -68,6 +94,13 @@ jobs:
           path: |
             dist/CleanKneeboard.exe
             dist/CleanKneeboard.exe.sha256
+          if-no-files-found: error
+
+      # Essai de l'issue #50 : à comparer avec l'exe en un seul fichier, jamais publié
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: CleanKneeboard-dossier
+          path: dist/CleanKneeboard/
           if-no-files-found: error
 
   release:
