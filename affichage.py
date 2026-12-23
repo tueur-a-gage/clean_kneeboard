@@ -1,9 +1,19 @@
 import os
+import sys
+import traceback
 from collections import Counter
 from PIL import Image, ImageDraw, ImageOps, ImageTk
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
-from config import THEME_PAR_DEFAUT, charger_dossier, charger_theme, enregistrer_dossier, enregistrer_theme
+from config import (
+    THEME_PAR_DEFAUT,
+    charger_dossier,
+    charger_theme,
+    chemin_journal,
+    enregistrer_dossier,
+    enregistrer_theme,
+    journaliser,
+)
 from metier import (
     D_ORIGINE,
     DOSSIER_KNEEBOARD,
@@ -88,6 +98,37 @@ def dessiner_icone(statut, couleur):
     else:
         dessin.line([(grand * 0.2, grand * 0.5), (grand * 0.8, grand * 0.5)], fill=couleur, width=int(grand * 0.1))
     return image.resize((TAILLE_ICONE, TAILLE_ICONE), Image.LANCZOS)
+
+
+class SignalerErreur:
+    """Affiche et journalise les erreurs imprévues des actions de l'interface.
+
+    L'exe n'a pas de console : sans cela, une action qui échoue ne montrerait rien.
+    S'utilise comme report_callback_exception de la fenêtre principale."""
+
+    def __init__(self, root):
+        self.root = root
+        self.message_ouvert = False
+
+    def __call__(self, type_erreur, erreur, trace):
+        texte = "".join(traceback.format_exception(type_erreur, erreur, trace))
+        if sys.stderr:  # None dans l'exe
+            sys.stderr.write(texte)
+        try:
+            journaliser(texte)
+            suite = f"Le détail est enregistré dans :\n{chemin_journal()}"
+        except OSError as e:
+            suite = f"Le détail n'a pas pu être enregistré : {e}"
+        # Un seul message à la fois : les erreurs suivantes sont seulement journalisées
+        if self.message_ouvert:
+            return
+        self.message_ouvert = True
+        try:
+            messagebox.showerror("Erreur imprévue", f"{type_erreur.__name__} : {erreur}\n\n{suite}", parent=self.root)
+        except tk.TclError:
+            pass  # la fenêtre est en cours de fermeture
+        finally:
+            self.message_ouvert = False
 
 
 # Nombre de terrains de chaque statut, sous la liste des terrains
@@ -258,6 +299,9 @@ class Application:
     # colonne de la ligne du haut a la largeur de la colonne des terrains. Les deux lignes
     # ont la même marge à gauche. Un titre plus large pousse le thème vers la droite.
     def aligner_theme(self, event=None):
+        # À la fermeture, la ligne du haut est détruite avant la colonne des cartes
+        if not self.frame_top.winfo_exists():
+            return
         self.frame_top.grid_columnconfigure(0, minsize=self.frame_fiches.winfo_x())
 
     # Colonne de gauche : les terrains avec leur statut, les totaux, et les actions
@@ -730,6 +774,7 @@ class Application:
 if __name__ == "__main__":
     # Création de la fenêtre principale
     root = tk.Tk()
+    root.report_callback_exception = SignalerErreur(root)
     app = Application(root, charger_dossier(), charger_theme())
 
     # Centrer la fenêtre principale

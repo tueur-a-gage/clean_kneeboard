@@ -69,7 +69,9 @@ Restaurer une fiche la déplace dans l'autre sens : elle est copiée dans `Kneeb
 
 Une sauvegarde n'est jamais écrasée. Si une fiche du même nom, mais au contenu différent, est déjà sauvegardée, la nouvelle copie prend un autre nom, par exemple `carte (2).png`.
 
-La restauration recopie les fiches de `Kneeboard_origin` vers `Kneeboard` et laisse la sauvegarde en place.
+## En cas d'erreur
+
+Une erreur imprévue affiche un message, et son détail est ajouté à `%APPDATA%\CleanKneeboard\erreurs.log`. Joindre ce fichier au signalement d'un bug, après l'avoir relu : il peut contenir des chemins de l'ordinateur.
 
 ## Lancer depuis les sources
 

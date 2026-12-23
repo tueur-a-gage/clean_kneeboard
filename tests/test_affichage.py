@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 import time
 import tkinter as tk
@@ -838,3 +839,60 @@ def test_terrain_illisible(creer_app, monkeypatch):
     app.choisir_terrain("A")
     assert etat(app) == ("A", ("a.png",), ())
     assert app.label_message.cget("text") == ""
+
+
+# Fenêtre dont les erreurs imprévues sont signalées, et liste des messages affichés
+@pytest.fixture
+def erreurs(root, tmp_path, monkeypatch):
+    messages = []
+    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    monkeypatch.setattr(affichage.messagebox, "showerror", lambda titre, texte, **options: messages.append(texte))
+    root.report_callback_exception = affichage.SignalerErreur(root)
+    return messages
+
+
+def lire_journal():
+    with open(affichage.chemin_journal(), encoding="utf-8") as f:
+        return f.read()
+
+
+# L'exe n'a pas de console : une erreur imprévue doit être affichée et journalisée (#37)
+def test_erreur_imprevue_affichee_et_journalisee(root, erreurs, monkeypatch):
+    monkeypatch.setattr(affichage.sys, "stderr", None)
+    tk.Button(root, command=lambda: 1 / 0).invoke()  # appel direct par Tcl, comme un clic
+    assert len(erreurs) == 1
+    assert "ZeroDivisionError" in erreurs[0] and affichage.chemin_journal() in erreurs[0]
+    assert "Traceback" in lire_journal()
+
+
+def test_erreur_affichee_meme_sans_journal(root, erreurs, monkeypatch):
+    def journaliser(texte):
+        raise OSError("disque plein")
+
+    monkeypatch.setattr(affichage, "journaliser", journaliser)
+    tk.Button(root, command=lambda: 1 / 0).invoke()
+    assert "ZeroDivisionError" in erreurs[0] and "disque plein" in erreurs[0]
+
+
+# Une erreur répétée pendant que le message est ouvert n'en ouvre pas d'autres
+def test_un_seul_message_d_erreur_a_la_fois(root, erreurs, monkeypatch):
+    bouton = tk.Button(root, command=lambda: 1 / 0)
+
+    def afficher(titre, texte, **options):
+        erreurs.append(texte)
+        if len(erreurs) < 5:
+            bouton.invoke()
+
+    monkeypatch.setattr(affichage.messagebox, "showerror", afficher)
+    bouton.invoke()
+    assert len(erreurs) == 1
+    assert len(re.findall(r"^\d{4}-\d\d-\d\d ", lire_journal(), re.MULTILINE)) == 2
+    bouton.invoke()
+    assert len(erreurs) == 2
+
+
+# À la fermeture, la ligne du haut est détruite avant la colonne des cartes
+def test_aligner_le_theme_pendant_la_fermeture(creer_app):
+    app = creer_app("A/Kneeboard/a.png", terrains=("A",))
+    app.frame_top.destroy()
+    app.aligner_theme()
