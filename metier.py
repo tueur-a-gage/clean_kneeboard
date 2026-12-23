@@ -211,10 +211,6 @@ def dossier_terrains(dossier_dcs):
 def dossier_dcs_depuis(dossier):
     return re.sub(r"[\\/]+Mods([\\/]+terrains)?[\\/]*$", "", dossier, flags=re.IGNORECASE) or dossier
 
-# Un terrain est vide s'il n'a ni fichier à supprimer, ni fichier à restaurer
-def terrain_vide(base_dir, terrain):
-    return not lister_fichiers_a_supprimer(base_dir, terrain) and not lister_fichiers_a_restaurer(base_dir, terrain)
-
 
 # Fiches des mods dans Kneeboard : conservées lors de la suppression
 def lister_fichiers_conserves(base_dir, terrain):
