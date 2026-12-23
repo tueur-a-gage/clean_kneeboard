@@ -76,20 +76,31 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # Pour l'attestation : prouver l'identité du workflow, puis enregistrer l'attestation
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: CleanKneeboard
 
+      # L'exe reçu est comparé à l'empreinte calculée juste après sa génération
+      - name: Contrôler l'empreinte
+        run: sha256sum --check CleanKneeboard.exe.sha256
+
+      # Prouve que l'exe vient de ce dépôt et de ce commit. Si elle échoue, rien n'est publié.
+      - name: Attestation de provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: CleanKneeboard.exe
+
       - name: Publier la release
         env:
           GH_TOKEN: ${{ github.token }}
-        # L'exe reçu est comparé à l'empreinte calculée juste après sa génération.
-        # L'empreinte est aussi écrite dans les notes, avant la liste des changements.
+        # L'empreinte est aussi écrite dans les notes, avant la liste des changements
         run: |
-          sha256sum --check CleanKneeboard.exe.sha256
           empreinte=$(cut -d ' ' -f 1 CleanKneeboard.exe.sha256)
-          printf '**Empreinte SHA-256 de `CleanKneeboard.exe`** : `%s`\n\nExe généré par GitHub Actions à partir du commit %s.\n' \
-            "$empreinte" "$GITHUB_SHA" > notes.md
+          printf '**Empreinte SHA-256 de `CleanKneeboard.exe`** : `%s`\n\nExe généré par GitHub Actions à partir du commit %s, avec une [attestation de provenance](https://github.com/%s/attestations).\n' \
+            "$empreinte" "$GITHUB_SHA" "$GITHUB_REPOSITORY" > notes.md
           gh release create "$GITHUB_REF_NAME" CleanKneeboard.exe CleanKneeboard.exe.sha256 \
             --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes-file notes.md --generate-notes

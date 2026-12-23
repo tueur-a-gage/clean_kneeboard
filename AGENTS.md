@@ -57,7 +57,7 @@ L'application agit sur l'installation DCS réelle de l'utilisateur. Une erreur p
 - Conserver les fins de ligne existantes de chaque fichier : plusieurs fichiers Python sont en CRLF. Les `.bat` sont en CRLF et les `.sh` en LF (voir `.gitattributes`).
 - Les dépendances ont des versions fixées : celles de l'application dans `requirements.txt`, les outils de développement dans `requirements-dev.txt`.
 - Dans les workflows, chaque action est fixée par l'empreinte de son commit, avec sa version en commentaire. Dependabot propose les mises à jour ; renommer ses pull requests au format du dépôt.
-- `pip-audit` cherche les vulnérabilités des dépendances (`.github/workflows/securite.yml`). N'ignorer une alerte que si l'application n'est pas concernée, avec la raison en commentaire et une issue.
+- `pip-audit` cherche les vulnérabilités des dépendances (`.github/workflows/securite.yml`). N'ignorer une alerte que si l'application n'est pas concernée, avec la raison en commentaire et une issue. Dans le même workflow, CodeQL analyse le code et les workflows ; la même règle vaut pour ses alertes, affichées dans l'onglet Security.
 
 ## Versions
 

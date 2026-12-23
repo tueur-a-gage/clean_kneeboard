@@ -84,7 +84,9 @@ L'exe est généré dans `dist\CleanKneeboard.exe`. Sous PowerShell, l'activatio
    git push origin v1.0.0
    ```
 
-GitHub Actions reporte le numéro dans les propriétés de l'exe et dans `version.py`, affiché en haut à droite de la fenêtre. Puis il publie une release qui contient `CleanKneeboard.exe` et son empreinte SHA-256.
+GitHub Actions reporte le numéro dans les propriétés de l'exe et dans `version.py`, affiché en haut à droite de la fenêtre. Puis il crée l'attestation de provenance de l'exe, et publie une release qui contient `CleanKneeboard.exe` et son empreinte SHA-256.
+
+3. Télécharger l'exe de la release, le vérifier avec `gh attestation verify` (voir le [README](README.md#vérifier-lexe-téléchargé)), puis le soumettre à [VirusTotal](https://www.virustotal.com) et ajouter le lien du résultat aux notes de la release. Quelques alertes aux noms génériques sont probablement fausses : les signaler aux éditeurs concernés.
 
 Pour copier l'exe d'une release dans le dossier Windows, lancer depuis WSL :
 

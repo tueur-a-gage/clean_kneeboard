@@ -119,7 +119,15 @@ Get-FileHash .\CleanKneeboard.exe
 
 Majuscules et minuscules ne comptent pas. Si l'empreinte diffère, ne pas lancer l'exe et le télécharger à nouveau depuis la page [Releases](../../releases).
 
-L'exe est généré par GitHub Actions à partir du code de ce dépôt, jamais sur un PC. Avant chaque publication, les tests et une analyse du code sont lancés. Les vulnérabilités connues des dépendances sont recherchées à chaque modification et chaque semaine.
+L'exe est généré par GitHub Actions à partir du code de ce dépôt, jamais sur un PC. Chaque release publiée après la v1.4.1 a une attestation de provenance, signée, qui le prouve. Pour la vérifier, installer une version récente de [GitHub CLI](https://cli.github.com), se connecter à un compte GitHub avec `gh auth login`, puis lancer dans le dossier de l'exe :
+
+```powershell
+gh attestation verify .\CleanKneeboard.exe --repo tueur-a-gage/clean_kneeboard
+```
+
+La commande échoue si l'exe ne vient pas de ce dépôt ou s'il a été modifié. L'attestation prouve d'où vient l'exe ; elle n'empêche pas l'avertissement de Windows.
+
+Avant chaque publication, les tests et une analyse du code sont lancés. Les failles du code et les vulnérabilités connues des dépendances sont recherchées à chaque modification et chaque semaine.
 
 On peut aussi soumettre l'exe à un service comme [VirusTotal](https://www.virustotal.com). Une ou deux alertes isolées sont fréquentes avec les programmes générés par PyInstaller ; en cas de doute, ouvrir une issue.
 
