@@ -305,10 +305,26 @@ def palette_systeme(root):
         "texte_selection": liste.cget("selectforeground"),
         "succes": "green",
         "erreur": "red",
+        # Texte d'un bouton grisé : celui du système
+        "texte_bouton_inactif": bouton.cget("disabledforeground"),
     }
     for widget in (label, bouton, liste):
         widget.destroy()
     return palette
+
+
+# Couleur à mi-chemin entre deux couleurs #rrggbb, ou None si l'une est un nom
+# de couleur du système, comme « SystemButtonFace » sous Windows
+def melanger(couleur1, couleur2):
+    if not all(c.startswith("#") and len(c) == 7 for c in (couleur1, couleur2)):
+        return None
+    composantes = [(int(couleur1[i:i + 2], 16) + int(couleur2[i:i + 2], 16)) // 2 for i in (1, 3, 5)]
+    return "#" + "".join(f"{c:02x}" for c in composantes)
+
+
+# Texte d'un bouton grisé : à mi-chemin entre le texte et le fond du bouton
+def texte_bouton_inactif(p):
+    return p.get("texte_bouton_inactif") or melanger(p["texte_bouton"], p["bouton"])
 
 
 # Options de couleur de chaque classe de widget Tk
@@ -320,9 +336,13 @@ def options(classe, p):
     if classe == "Labelframe":
         return {"background": p["fond"], "foreground": p["titre"]}
     if classe == "Button":
-        return {"background": p["bouton"], "foreground": p["texte_bouton"],
-                "activebackground": p["bouton_actif"], "activeforeground": p["texte_bouton"],
-                "highlightbackground": p["fond"]}
+        couleurs = {"background": p["bouton"], "foreground": p["texte_bouton"],
+                    "activebackground": p["bouton_actif"], "activeforeground": p["texte_bouton"],
+                    "highlightbackground": p["fond"]}
+        inactif = texte_bouton_inactif(p)
+        if inactif:
+            couleurs["disabledforeground"] = inactif
+        return couleurs
     if classe == "Checkbutton":
         return {"background": p["fond"], "foreground": p["texte"],
                 "activebackground": p["fond"], "activeforeground": p["texte"],
@@ -363,6 +383,16 @@ def colorer_ttk(root, palette, theme_ttk, listes_deroulantes=()):
                   background=[("active", palette["bouton_actif"]), ("readonly", palette["bouton"])],
                   selectbackground=[("readonly", palette["surface"])],
                   selectforeground=[("readonly", palette["texte"])])
+        # Liste des terrains
+        style.configure("Treeview", background=palette["surface"], fieldbackground=palette["surface"],
+                        foreground=palette["texte"], bordercolor=palette["fond"],
+                        lightcolor=palette["surface"], darkcolor=palette["surface"])
+        style.map("Treeview",
+                  background=[("selected", palette["selection"])],
+                  foreground=[("selected", palette["texte_selection"])])
+        style.configure("Treeview.Heading", background=palette["bouton"], foreground=palette["texte_bouton"],
+                        bordercolor=palette["fond"], lightcolor=palette["bouton"], darkcolor=palette["bouton"])
+        style.map("Treeview.Heading", background=[("active", palette["bouton_actif"])])
     # Liste qui s'ouvre sous chaque liste déroulante : celles à venir, puis celles déjà créées
     couleurs = {"background": palette["surface"], "foreground": palette["texte"],
                 "selectbackground": palette["selection"], "selectforeground": palette["texte_selection"]}

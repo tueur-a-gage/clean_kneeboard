@@ -8,20 +8,36 @@ Un mod manager peut ajouter dans DCS des kneeboards qui remplacent ceux des terr
 
 Lancer `CleanKneeboard.exe`, téléchargé depuis la page [Releases](../../releases) du dépôt.
 
-On indique le dossier d'installation de DCS, par défaut `S:\DCS World` : l'application y trouve les terrains, dans `Mods\terrains`. S'il n'existe pas, elle demande de le choisir. Il se change ensuite avec **Changer de dossier…**. À côté du chemin, l'application indique le nombre de terrains trouvés, ou que le dossier n'est pas une installation de DCS. Le choix est mémorisé dans `%APPDATA%\CleanKneeboard\config.json` ; un dossier `Mods\terrains` mémorisé par les versions 1.x est converti en dossier de DCS.
+On indique le dossier d'installation de DCS, par défaut `S:\DCS World` : l'application y trouve les terrains, dans `Mods\terrains`. S'il n'existe pas, elle demande de le choisir. Il se change ensuite avec **Changer de dossier…**. Sous le chemin, l'application indique le nombre de terrains trouvés et combien ont des cartes de DCS, présentes ou retirées, par exemple « ✔ 13 terrains trouvés, 7 avec des cartes ». Sinon, elle signale que le dossier n'est pas une installation de DCS. Le choix est mémorisé dans `%APPDATA%\CleanKneeboard\config.json` ; un dossier `Mods\terrains` mémorisé par les versions 1.x est converti en dossier de DCS.
 
-Le numéro de version s'affiche en bas à droite de la fenêtre.
+Le numéro de version s'affiche en haut à droite de la fenêtre, sur la ligne du titre : « by Tag, version 1.3.0 ».
 
-Pour le terrain sélectionné :
+La fenêtre a trois colonnes.
 
-- **Supprimer tous les fichiers** retire les fiches du dossier `Kneeboard`, sauf celles des mods de kneeboards : aujourd'hui les fiches de jour du [mod de Minsk](https://www.digitalcombatsimulator.com/en/files/3312200/), qui commencent par `04_AD_Day`. Pour conserver les fiches d'un autre mod, ajouter son préfixe à `PREFIXES_CONSERVES` dans `metier.py`. Chaque fichier est d'abord sauvegardé dans `Kneeboard_origin` ; si une sauvegarde échoue, rien n'est supprimé.
-- **Supprimer la sélection** fait de même, seulement pour les fichiers sélectionnés dans la liste.
-- **Restaurer la sélection** recopie les fichiers sélectionnés de `Kneeboard_origin` vers `Kneeboard`, et **Tout restaurer** les recopie tous.
-- Un fichier apparaît dans une seule liste : « Fichiers à restaurer » ne montre que les sauvegardes absentes de `Kneeboard`. Un fichier restauré passe donc dans la liste de gauche.
-- L'aperçu montre le fichier sélectionné : sélectionner un fichier dans une liste désélectionne l'autre.
-- **Masquer les terrains vides** cache les terrains qui n'ont rien à supprimer ni à restaurer.
+**À gauche, les terrains.** La liste en montre au moins quinze sans ascenseur, et descend jusqu'au logo. Chaque terrain affiche son statut et trois compteurs : les cartes de DCS encore présentes dans `Kneeboard` (**DCS**), celles qui ont été retirées et sont sauvegardées dans `Kneeboard_origin` (**Retirées**), et celles des mods, conservées (**Mods**).
 
-La liste **Thème**, en haut à droite, change les couleurs de la fenêtre et le logo affiché en bas à gauche :
+| Statut | Signification |
+|---|---|
+| ✔ Nettoyé | aucune carte de DCS présente, au moins une retirée |
+| ● D'origine | des cartes de DCS présentes, aucune retirée |
+| ◐ Partiel | des cartes de DCS présentes, d'autres retirées |
+| – Rien à gérer | aucune carte de DCS, ni présente ni retirée |
+
+Sous la liste, le nombre de terrains de chaque statut. **Masquer les terrains sans rien à gérer** cache les terrains « – ». Puis deux boutons agissent sur tous les terrains :
+
+- **Nettoyer tout** retire les cartes de DCS de tous les terrains, sauf celles des mods de kneeboards : aujourd'hui les cartes de jour du [mod de Minsk](https://www.digitalcombatsimulator.com/en/files/3312200/), qui commencent par `04_AD_Day`. Pour conserver les cartes d'un autre mod, ajouter son préfixe à `PREFIXES_CONSERVES` dans `metier.py`. Chaque carte est d'abord sauvegardée dans `Kneeboard_origin` ; si une sauvegarde échoue, rien n'est retiré de ce terrain, et les autres terrains sont nettoyés.
+- **Restaurer tout** remet toutes les cartes d'origine sur tous les terrains.
+
+**Au milieu, les cartes du terrain choisi.** En haut, les cartes de DCS présentes ; en dessous, les cartes retirées. Une carte apparaît dans une seule des deux listes. Tout en bas, sur cinq lignes, les cartes des mods installées dans `Kneeboard`, qui sont conservées : on peut les afficher, mais aucun bouton ne s'y applique. Entre les deux, quatre boutons, expliqués par une bulle d'aide au survol :
+
+- **▼** retire les cartes sélectionnées, **▼▼** toutes les cartes de DCS du terrain, après les avoir sauvegardées ;
+- **▲** remet les cartes sélectionnées, **▲▲** toutes les cartes retirées du terrain.
+
+**À droite, l'aperçu** de la carte sélectionnée. Sélectionner une carte dans une liste désélectionne les autres. En bas à droite, sous l'aperçu et au niveau du logo, le dossier de DCS, puis le résultat de sa vérification et le bouton **Changer de dossier…**. Les messages s'affichent en bas, sous les cartes : un message long passe à la ligne, et la fenêtre s'agrandit si besoin pour qu'il soit lu en entier.
+
+Les boutons des actions impossibles sont grisés : rien de sélectionné, liste vide, aucun terrain à nettoyer ou à restaurer.
+
+La liste **Thème**, en haut, au-dessus de la colonne des cartes, change les couleurs de la fenêtre et le logo affiché en bas à gauche, centré sous les terrains :
 
 - **Windows Light** (couleurs du système, thème par défaut) et **Windows Dark**, avec le logo de la 3rd Wing ;
 - un thème par escadron de la 3rd Wing, à ses couleurs et avec son logo :
@@ -82,7 +98,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-L'action reporte le numéro dans les propriétés de l'exe et dans `version.py`, affiché en bas à droite de la fenêtre, puis publie une release contenant `CleanKneeboard.exe`.
+L'action reporte le numéro dans les propriétés de l'exe et dans `version.py`, affiché en haut à droite de la fenêtre, puis publie une release contenant `CleanKneeboard.exe`.
 
 Pour copier l'exe d'une release dans le dossier Windows, lancer depuis WSL :
 

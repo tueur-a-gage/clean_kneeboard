@@ -2,10 +2,12 @@ import os
 import sys
 import time
 import tkinter as tk
+from types import SimpleNamespace
 
 import pytest
 
 import affichage
+import themes
 
 ESSAIS_FENETRE = 3
 
@@ -76,14 +78,14 @@ def creer_app(root, dcs, terrains, monkeypatch):
 
 def etat(app):
     return (
-        app.combo_terrains.get(),
+        app.terrain_selectionne(),
         app.listbox_fichiers_a_supprimer.get(0, tk.END),
         app.listbox_fichiers_a_restaurer.get(0, tk.END),
     )
 
 
 def choix(app):
-    return app.combo_terrains.tk.splitlist(app.combo_terrains["values"])
+    return app.arbre_terrains.get_children()
 
 
 def test_terrain_sans_sauvegarde_reste_visible(creer_app):
@@ -98,8 +100,7 @@ def test_listes_du_terrain_selectionne_quand_le_filtre_en_change(creer_app):
     assert etat(app) == ("B", ("b.png",), ())
 
     app.check_terrains_vides.invoke()  # afficher les terrains vides
-    app.combo_terrains.set("A")
-    app.mettre_a_jour_listes()
+    app.choisir_terrain("A")
     assert choix(app) == ("A", "B")
     assert etat(app) == ("A", (), ())
 
@@ -142,8 +143,20 @@ def test_dossier_dcs_valide(creer_app, dcs, terrains):
     app = creer_app("A/Kneeboard/a.png", "B/Kneeboard/b.png", terrains=["A", "B"])
     assert app.base_dir == str(terrains)
     assert app.label_dossier.cget("text") == str(dcs)
-    assert app.label_etat_dossier.cget("text") == "✔ 2 terrains trouvés"
+    assert app.label_etat_dossier.cget("text") == "✔ 2 terrains trouvés, 2 avec des cartes"
     assert app.dossier_valide
+
+
+# Un terrain a des cartes s'il a des cartes de DCS, présentes ou retirées : un terrain
+# qui n'a que des cartes de mods, ou aucune carte, n'en a pas
+@pytest.mark.parametrize("fichiers, texte", [
+    (("A/Kneeboard/a.png", "B/Kneeboard_origin/b.png", "C/Kneeboard/04_AD_Day_c.png"),
+     "✔ 4 terrains trouvés, 2 avec des cartes"),
+    (("C/Kneeboard/04_AD_Day_c.png",), "✔ 4 terrains trouvés, aucun avec des cartes"),
+])
+def test_nombre_de_terrains_avec_des_cartes(creer_app, fichiers, texte):
+    app = creer_app(*fichiers, terrains=["A", "B", "C", "D"])
+    assert app.label_etat_dossier.cget("text") == texte
 
 
 # L'utilisateur choisit le dossier de DCS, ou par erreur Mods ou Mods\terrains :
@@ -162,7 +175,7 @@ def test_changer_de_dossier(root, tmp_path, monkeypatch, choisi):
     assert app.dossier_dcs == str(installation)
     assert app.base_dir == str(installation / "Mods" / "terrains")
     assert app.label_dossier.cget("text") == str(installation)
-    assert app.label_etat_dossier.cget("text") == "✔ 1 terrain trouvé"
+    assert app.label_etat_dossier.cget("text") == "✔ 1 terrain trouvé, 1 avec des cartes"
     assert etat(app) == ("Syria", ("s.png",), ())
     assert affichage.charger_dossier() == str(installation)
 
@@ -188,16 +201,17 @@ def test_titre(creer_app):
     assert app.label_titre.cget("text") == "Gestion des kneeboards de terrain"
 
 
-@pytest.mark.parametrize("version, texte", [("1.3.0", "v1.3.0"), ("dev", "version de développement")])
+@pytest.mark.parametrize("version, texte", [("1.3.0", "by Tag, version 1.3.0"),
+                                             ("dev", "by Tag, version de développement")])
 def test_numero_de_version(root, tmp_path, monkeypatch, version, texte):
     monkeypatch.setattr(affichage, "VERSION", version)
     app = affichage.Application(root, str(tmp_path))
     assert app.label_version.cget("text") == texte
-    # En bas à droite : dans le dernier cadre de la fenêtre, à droite du message
-    bas = app.label_version.master
-    assert app.root.pack_slaves()[-1] == bas
-    assert app.label_version.pack_info()["side"] == "right"
-    assert app.label_message.master == bas
+    # En haut à droite, sur la ligne du titre
+    assert app.label_version.master == app.label_titre.master == app.root.pack_slaves()[0]
+    info = app.label_version.grid_info()
+    assert info["row"] == 0 and info["sticky"] == "e"
+    assert info["column"] == max(w.grid_info()["column"] for w in app.label_version.master.grid_slaves())
 
 
 def test_couleur_de_l_etat_du_dossier_selon_le_theme(root, tmp_path, creer_app):
@@ -217,7 +231,7 @@ def creer_image(chemin, taille):
 
 def test_apercu_garde_les_proportions():
     image = affichage.Image.new("RGB", (100, 200))
-    assert affichage.redimensionner_apercu(image).size == (385, 770)
+    assert affichage.redimensionner_apercu(image).size == (335, 670)
 
 
 def test_cadre_d_apercu_garde_sa_taille(creer_app, terrains, root):
@@ -471,3 +485,330 @@ def test_sans_affichage_sous_linux_le_test_est_ignore(monkeypatch):
     monkeypatch.delenv("CI", raising=False)
     monkeypatch.setattr(sys, "platform", "linux")
     assert resultat_ouverture(monkeypatch, echecs=ESSAIS_FENETRE) == "ignoré"
+
+
+# --- Liste des terrains, statuts et boutons grisés ---
+
+# Statut et compteurs d'un terrain dans la liste ; son icône est celle du statut
+def ligne(app, terrain):
+    item = app.arbre_terrains.item(terrain)
+    statut = app.arbre_terrains.item(terrain, "tags")[0]
+    assert item["text"] == f" {terrain}"
+    assert str(item["image"][0]) == str(app.icones[statut])
+    return statut, tuple(int(v) for v in item["values"])
+
+
+def test_liste_des_terrains_avec_statut_et_compteurs(creer_app):
+    app = creer_app("A/Kneeboard/a.png", "A/Kneeboard/04_AD_Day_a.png",
+                    "B/Kneeboard_origin/b.png", "B/Kneeboard/04_AD_Day_b.png",
+                    "C/Kneeboard/c.png", "C/Kneeboard_origin/c0.png",
+                    "D/Kneeboard/04_AD_Day_d.png", terrains=["A", "B", "C", "D"])
+    assert choix(app) == ("A", "B", "C")
+    assert ligne(app, "A") == ("d'origine", (1, 0, 1))
+    assert ligne(app, "B") == ("nettoyé", (0, 1, 1))
+    assert ligne(app, "C") == ("partiel", (1, 1, 0))
+    textes = [label.cget("text") for label in app.labels_totaux.values()]
+    assert textes == ["Nettoyés : 1", "D'origine : 1", "Partiels : 1", "Rien à gérer : 1"]
+    app.check_terrains_vides.invoke()
+    assert choix(app) == ("A", "B", "C", "D")
+    assert ligne(app, "D") == ("rien à gérer", (0, 0, 1))
+
+
+def test_choisir_un_terrain_affiche_ses_cartes(creer_app):
+    app = creer_app("A/Kneeboard/a.png", "B/Kneeboard/b.png", "B/Kneeboard_origin/b0.png", terrains=["A", "B"])
+    app.choisir_terrain("B")
+    assert etat(app) == ("B", ("b.png",), ("b0.png",))
+    assert app.frame_fiches.cget("text") == "Cartes de B"
+    assert app.label_presentes.cget("text") == "Cartes DCS (1)"
+    assert app.label_retirees.cget("text") == "Retirées (1)"
+
+
+# Quand la liste des terrains est reconstruite (ici par la case à cocher), elle refait
+# la sélection du terrain : cela ne doit pas recharger les cartes une seconde fois
+def test_pas_de_rechargement_en_double(creer_app, root, monkeypatch):
+    app = creer_app("A/Kneeboard/04_AD_Day_a.png", "B/Kneeboard/b.png", terrains=["A", "B"])
+    root.update()
+    appels = []
+    filtrer = app.filtrer_terrains
+    monkeypatch.setattr(app, "filtrer_terrains", lambda: (appels.append(1), filtrer())[1])
+    app.check_terrains_vides.invoke()
+    root.update()
+    assert choix(app) == ("A", "B")
+    assert len(appels) == 1
+    assert app.terrain_selectionne() == "B"
+
+
+def etats_des_boutons(app):
+    boutons = ("retirer_selection", "retirer_tout", "remettre_selection", "remettre_tout",
+               "nettoyer_tout", "restaurer_tout")
+    return {b: str(getattr(app, f"bouton_{b}").cget("state")) for b in boutons}
+
+
+def test_boutons_grises_selon_les_listes_et_la_selection(creer_app):
+    app = creer_app("A/Kneeboard/a.png", "B/Kneeboard_origin/b.png", terrains=["A", "B"])
+    assert etats_des_boutons(app) == {
+        "retirer_selection": "disabled", "retirer_tout": "normal",
+        "remettre_selection": "disabled", "remettre_tout": "disabled",
+        "nettoyer_tout": "normal", "restaurer_tout": "normal",
+    }
+    selectionner(app, app.listbox_fichiers_a_supprimer, 0)
+    assert etats_des_boutons(app)["retirer_selection"] == "normal"
+
+    app.choisir_terrain("B")
+    assert etats_des_boutons(app) == {
+        "retirer_selection": "disabled", "retirer_tout": "disabled",
+        "remettre_selection": "disabled", "remettre_tout": "normal",
+        "nettoyer_tout": "normal", "restaurer_tout": "normal",
+    }
+    selectionner(app, app.listbox_fichiers_a_restaurer, 0)
+    assert etats_des_boutons(app)["remettre_selection"] == "normal"
+
+
+def test_boutons_grises_sans_terrain(creer_app):
+    app = creer_app("A/Kneeboard/04_AD_Day_a.png", terrains=["A"])
+    assert set(etats_des_boutons(app).values()) == {"disabled"}
+
+
+def test_selection_videe_par_l_autre_liste_grise_son_bouton(creer_app):
+    app = creer_app("A/Kneeboard/a.png", "A/Kneeboard_origin/o.png", terrains=["A"])
+    selectionner(app, app.listbox_fichiers_a_supprimer, 0)
+    selectionner(app, app.listbox_fichiers_a_restaurer, 0)
+    etats = etats_des_boutons(app)
+    assert (etats["retirer_selection"], etats["remettre_selection"]) == ("disabled", "normal")
+
+
+def test_nettoyer_tout(creer_app, terrains):
+    app = creer_app("A/Kneeboard/a.png", "A/Kneeboard/04_AD_Day_a.png", "B/Kneeboard/b1.png", "B/Kneeboard/b2.png",
+                    "C/Kneeboard_origin/c.png", terrains=["A", "B", "C"])
+    app.nettoyer_tout()
+    assert sorted(p.name for p in (terrains / "A/Kneeboard").iterdir()) == ["04_AD_Day_a.png"]
+    assert sorted(p.name for p in (terrains / "B/Kneeboard_origin").iterdir()) == ["b1.png", "b2.png"]
+    assert app.label_message.cget("text") == "3 fichier(s) supprimé(s) sur 2 terrain(s)."
+    assert [ligne(app, t)[0] for t in choix(app)] == ["nettoyé", "nettoyé", "nettoyé"]
+    etats = etats_des_boutons(app)
+    assert (etats["nettoyer_tout"], etats["restaurer_tout"]) == ("disabled", "normal")
+
+
+def test_restaurer_tout(creer_app, terrains):
+    app = creer_app("A/Kneeboard_origin/a.png", "B/Kneeboard_origin/b.png", "B/Kneeboard/c.png", terrains=["A", "B"])
+    app.restaurer_tout()
+    assert (terrains / "A/Kneeboard/a.png").exists()
+    assert (terrains / "B/Kneeboard/b.png").exists()
+    assert app.label_message.cget("text") == "2 fichier(s) restauré(s) sur 2 terrain(s)."
+    etats = etats_des_boutons(app)
+    assert (etats["nettoyer_tout"], etats["restaurer_tout"]) == ("normal", "disabled")
+
+
+def test_nettoyer_tout_signale_un_terrain_en_echec(creer_app, monkeypatch):
+    app = creer_app("A/Kneeboard/a.png", "B/Kneeboard/b.png", terrains=["A", "B"])
+    erreurs = []
+    monkeypatch.setattr(affichage.messagebox, "showerror", lambda titre, texte: erreurs.append(texte))
+    monkeypatch.setattr(affichage, "nettoyer_tous_les_terrains", lambda base_dir, terrains: affichage_resultat())
+    app.nettoyer_tout()
+    assert app.message_erreur
+    assert app.label_message.cget("text") == "1 fichier(s) supprimé(s) sur 1 terrain(s). 1 échec(s)."
+    assert "B : disque plein" in erreurs[0]
+
+
+def affichage_resultat():
+    from metier import Resultat
+    return Resultat(reussis=["A/a.png"], echecs={"B": "disque plein"})
+
+
+def test_info_bulle(creer_app):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    app.appliquer_theme("VFA-103 Dark")
+    bulle = affichage.InfoBulle(app.bouton_retirer_tout, "Aide", app.palette)
+    bulle.montrer()
+    label = bulle.fenetre.winfo_children()[0]
+    assert label.cget("text") == "Aide"
+    assert couleur(label, "background") == palette("VFA-103 Dark")["surface"]
+    bulle.cacher()
+    assert bulle.fenetre is None
+
+
+@pytest.mark.parametrize("nom", [nom for nom, theme in affichage.THEMES.items() if theme.palette])
+def test_bouton_grise_lisible_dans_chaque_theme(creer_app, nom):
+    app = creer_app("A/Kneeboard/04_AD_Day_a.png", terrains=["A"])
+    app.check_terrains_vides.invoke()
+    app.appliquer_theme(nom)
+    p = palette(nom)
+    gris = couleur(app.bouton_retirer_tout, "disabledforeground")
+    assert gris not in (p["bouton"], p["texte_bouton"])
+    assert gris == themes.melanger(p["texte_bouton"], p["bouton"])
+
+
+def test_liste_des_terrains_aux_couleurs_du_theme(creer_app):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    app.appliquer_theme("VFA-103 Dark")
+    style = affichage.ttk.Style(app.root)
+    assert style.lookup("Treeview", "background").lower() == palette("VFA-103 Dark")["surface"]
+    assert style.lookup("Treeview.Heading", "background").lower() == palette("VFA-103 Dark")["bouton"]
+
+
+# Le logo est dans un cadre de taille fixe : la fenêtre garde sa hauteur quel que soit le logo
+def test_cadre_du_logo_de_taille_fixe(creer_app):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    cadre = app.label_logo.master
+    assert (int(cadre.cget("width")), int(cadre.cget("height"))) == affichage.TAILLE_LOGO
+    assert not cadre.pack_propagate()
+
+
+# Les icônes des statuts sont dessinées, plus grandes que les symboles de la police,
+# dans les couleurs du thème
+@pytest.mark.parametrize("statut", list(affichage.LIBELLES))
+def test_icone_dessinee(statut):
+    icone = affichage.dessiner_icone(statut, (255, 0, 0))
+    assert icone.size == (affichage.TAILLE_ICONE, affichage.TAILLE_ICONE)
+    pixels = [p for p in icone.get_flattened_data() if p[3] > 200]
+    assert pixels and all(p[:3] == (255, 0, 0) for p in pixels[:5])
+
+
+def test_icones_et_hauteur_des_lignes_suivent_le_theme(creer_app):
+    app = creer_app("A/Kneeboard/a.png", "B/Kneeboard_origin/b.png", terrains=["A", "B"])
+    avant = str(app.icones["nettoyé"])
+    app.appliquer_theme("VFA-103 Dark")
+    assert str(app.icones["nettoyé"]) != avant
+    assert ligne(app, "B")[0] == "nettoyé"
+    assert str(app.labels_totaux["nettoyé"].cget("image")) == str(app.icones["nettoyé"])
+    assert int(affichage.ttk.Style(app.root).lookup("Treeview", "rowheight")) == affichage.HAUTEUR_LIGNE
+
+
+def test_liste_des_cartes_des_mods(creer_app, terrains):
+    app = creer_app("A/Kneeboard/a.png", "A/Kneeboard/04_AD_Day_b.png", "A/Kneeboard/04_AD_Day_a.png",
+                    "A/Kneeboard_origin/04_AD_Day_c.png", "B/Kneeboard/b.png", terrains=["A", "B"])
+    assert app.listbox_mods.get(0, tk.END) == ("04_AD_Day_a.png", "04_AD_Day_b.png")
+    assert app.label_mods.cget("text") == "Cartes des mods (2)"
+    app.choisir_terrain("B")
+    assert app.listbox_mods.get(0, tk.END) == ()
+    assert app.label_mods.cget("text") == "Cartes des mods (0)"
+
+
+# Une carte d'un mod s'affiche dans l'aperçu ; les autres listes sont désélectionnées
+# et aucune action ne s'applique à elle
+def test_selectionner_une_carte_d_un_mod(creer_app, terrains):
+    app = creer_app(terrains=["A"])
+    creer_image(terrains / "A/Kneeboard/a.png", (10, 20))
+    creer_image(terrains / "A/Kneeboard/04_AD_Day_m.png", (30, 10))
+    app.mettre_a_jour_listes()
+    selectionner(app, app.listbox_fichiers_a_supprimer, 0)
+    app.listbox_mods.selection_set(0)
+    app.on_selection_mod(None)
+    assert app.listbox_fichiers_a_supprimer.curselection() == ()
+    assert app.apercu_img.width() > app.apercu_img.height()
+    assert etats_des_boutons(app)["retirer_selection"] == "disabled"
+
+
+# Le dossier de DCS est en bas à droite, sous l'aperçu, sur deux lignes.
+# La fenêtre des tests est masquée : la disposition se vérifie par la structure.
+def test_dossier_sous_l_apercu(creer_app):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    frame_dossier = app.label_dossier.master.master
+    assert app.label_etat_dossier.master.master == frame_dossier
+    assert app.button_dossier.master == app.label_etat_dossier.master
+    assert frame_dossier.pack_slaves() == [app.label_dossier.master, app.label_etat_dossier.master]
+    assert app.frame_apercu.grid_info()["column"] == frame_dossier.grid_info()["column"] == 2
+    assert app.frame_apercu.grid_info()["row"] == 0 and frame_dossier.grid_info()["row"] == 1
+    assert "s" in frame_dossier.grid_info()["sticky"]
+
+
+# Le choix du thème est en bas, sous la colonne des cartes, sous les messages
+def test_choix_du_theme_sur_la_ligne_de_la_version(creer_app, monkeypatch):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    ligne = app.combo_themes.master
+    haut = app.label_version.master
+    assert ligne.master == haut
+    titre, theme, version = (w.grid_info() for w in (app.label_titre, ligne, app.label_version))
+    assert titre["row"] == theme["row"] == version["row"] == 0
+    assert titre["column"] < theme["column"] < version["column"]
+    assert theme["sticky"] == "w"
+
+
+# Le choix du thème commence au-dessus de la gauche de la colonne des cartes : la colonne
+# du titre a la largeur qui précède les cartes, et la ligne du haut la même marge à gauche
+def test_choix_du_theme_aligne_sur_la_colonne_des_cartes(creer_app, monkeypatch):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    monkeypatch.setattr(app.frame_fiches, "winfo_x", lambda: 395)
+    app.aligner_theme()
+    colonne = app.combo_themes.master.grid_info()["column"]
+    assert int(app.frame_top.grid_columnconfigure(colonne - 1, "minsize")) == 395
+    assert app.frame_top.pack_info()["padx"] == app.frame_fiches.master.pack_info()["padx"]
+    assert "aligner_theme" in app.frame_fiches.bind("<Configure>")
+
+
+# Un chemin long passe à la ligne : la colonne garde la largeur de l'aperçu
+def test_chemin_long_n_elargit_pas_la_colonne(root, tmp_path):
+    long = tmp_path / ("Un dossier au nom très long " * 6).strip()
+    app = affichage.Application(root, str(long))
+    root.update_idletasks()
+    assert app.label_dossier.master.master.winfo_reqwidth() <= app.frame_apercu.winfo_reqwidth()
+
+
+# Le logo est en bas de la colonne des terrains, qui descend jusqu'au bas de la ligne
+# du dossier de DCS et du choix du thème : son bas est à leur niveau
+def test_logo_au_niveau_du_dossier(creer_app):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    cadre = app.label_logo.master
+    colonne = cadre.master
+    assert cadre.pack_info()["side"] == "bottom"
+    # Centré sous les terrains
+    assert cadre.pack_info()["anchor"] == "center"
+    assert app.arbre_terrains.master.master.master == colonne
+    info = colonne.grid_info()
+    assert (info["row"], info["column"], info["rowspan"]) == (0, 0, 2)
+    assert "s" in info["sticky"]
+
+
+# La liste des terrains montre au moins LIGNES_TERRAINS lignes, et s'étire jusqu'au logo
+def test_liste_des_terrains_jusqu_au_logo(creer_app):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    assert affichage.LIGNES_TERRAINS == 15
+    assert int(app.arbre_terrains.cget("height")) == 15
+    cadre_terrains = app.arbre_terrains.master.master
+    for widget in (app.arbre_terrains, app.arbre_terrains.master, cadre_terrains):
+        assert int(widget.pack_info()["expand"])
+        assert widget.pack_info()["fill"] == "both"
+
+
+# La liste des cartes des mods montre 5 lignes, sans s'étirer ; les deux autres s'étirent
+def test_liste_des_mods_sur_cinq_lignes(creer_app):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    assert int(app.listbox_mods.cget("height")) == affichage.LIGNES_MODS == 5
+    assert not int(app.listbox_mods.master.pack_info()["expand"])
+    for liste in (app.listbox_fichiers_a_supprimer, app.listbox_fichiers_a_restaurer):
+        assert int(liste.master.pack_info()["expand"])
+
+
+def test_boutons_tout_sur_deux_tiers_de_la_colonne(creer_app, root):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    root.update()
+    cadre = app.bouton_nettoyer_tout.master
+    for bouton in (app.bouton_nettoyer_tout, app.bouton_restaurer_tout):
+        assert bouton.winfo_width() == pytest.approx(cadre.winfo_width() * 2 / 3, abs=2)
+
+
+# Un message long passe à la ligne, à la largeur de sa colonne, au lieu d'être coupé
+def test_message_long_passe_a_la_ligne(creer_app, root):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    app.afficher_message("Un message d'erreur très long " * 20, erreur=True)
+    root.update_idletasks()
+    assert 0 < int(app.label_message.cget("wraplength")) <= affichage.LARGEUR_MESSAGE
+    assert app.label_message.winfo_reqwidth() <= affichage.LARGEUR_MESSAGE + 10
+    app.ajuster_largeur_message(SimpleNamespace(width=300))
+    assert int(app.label_message.cget("wraplength")) == 296
+
+
+# Fenêtre ouverte, de taille fixée : elle s'agrandit en hauteur pour un message long
+def test_la_fenetre_s_agrandit_pour_un_message_long(creer_app, root, monkeypatch):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    tailles = []
+    monkeypatch.setattr(root, "winfo_ismapped", lambda: 1)
+    monkeypatch.setattr(root, "winfo_width", lambda: 1300)
+    monkeypatch.setattr(root, "winfo_height", lambda: 200)
+    monkeypatch.setattr(root, "geometry", lambda taille=None: tailles.append(taille))
+    app.afficher_message("Un message d'erreur très long " * 20, erreur=True)
+    assert tailles == [f"1300x{root.winfo_reqheight()}"]
+    # Assez haute : la fenêtre garde sa taille
+    monkeypatch.setattr(root, "winfo_height", lambda: 5000)
+    app.afficher_message("Court")
+    assert len(tailles) == 1
