@@ -20,7 +20,16 @@ DOSSIER_LOGOS = os.path.join(os.path.dirname(themes.__file__), "logos")
 
 
 def test_themes_proposes():
-    assert list(themes.THEMES) == ["Windows Light", "Windows Dark", "VFA-103 Dark", "VFA-103 Light"]
+    assert list(themes.THEMES) == [
+        "Windows Light", "Windows Dark",
+        "VFA-103 Dark", "VFA-103 Light",
+        "GCM Light",
+        "1vSQN Dark", "1vSQN Light",
+        "4th MEG Dark", "4th MEG Light",
+        "75th vFS Dark", "75th vFS Light",
+        "389th Dark", "389th Light",
+        "VF-31 Dark", "VF-31 Light",
+    ]
     assert themes.THEMES["Windows Light"].palette is None
 
 
@@ -29,6 +38,9 @@ def test_logos():
     assert themes.THEMES["Windows Dark"].logo == "3rd-Wing.png"
     assert themes.THEMES["VFA-103 Dark"].logo == "VFA-103.png"
     assert themes.THEMES["VFA-103 Light"].logo == "VFA-103.png"
+    assert themes.THEMES["GCM Light"].logo == "GCM.png"
+    assert themes.THEMES["4th MEG Dark"].logo == "4thMEG.png"
+    assert themes.THEMES["75th vFS Light"].logo == "75THvFS.png"
 
 
 @pytest.mark.parametrize("nom", list(themes.THEMES))

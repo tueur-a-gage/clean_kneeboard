@@ -24,6 +24,8 @@ DOSSIER_LOGOS = os.path.join(os.path.dirname(__file__), "logos")
 # la place à la bordure et au titre du cadre
 TAILLE_CADRE_APERCU = (640, 800)
 TAILLE_MAX_APERCU = (620, 770)
+# Cadre où tient chaque logo, quelle que soit sa forme
+TAILLE_LOGO = (112, 112)
 EXTENSIONS_IMAGES = (".png", ".jpg", ".jpeg")
 
 
@@ -346,9 +348,7 @@ class Application:
     def afficher_logo(self, fichier):
         try:
             with Image.open(os.path.join(DOSSIER_LOGOS, fichier)) as img:
-                largeur = 112
-                hauteur = int(img.height * largeur / img.width)
-                self.logo_img = ImageTk.PhotoImage(img.resize((largeur, hauteur), Image.LANCZOS))
+                self.logo_img = ImageTk.PhotoImage(ImageOps.contain(img, TAILLE_LOGO, Image.LANCZOS))
         except Exception as e:
             print(f"Erreur chargement logo {fichier} : {e}")
             self.logo_img = None

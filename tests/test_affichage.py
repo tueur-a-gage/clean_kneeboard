@@ -231,7 +231,7 @@ def palette(nom):
     return affichage.THEMES[nom].palette
 
 
-@pytest.mark.parametrize("nom", ["Windows Dark", "VFA-103 Dark", "VFA-103 Light"])
+@pytest.mark.parametrize("nom", [nom for nom, theme in affichage.THEMES.items() if theme.palette])
 def test_theme_applique_aux_widgets(creer_app, nom):
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
     app.appliquer_theme(nom)
@@ -250,12 +250,23 @@ def test_theme_applique_aux_widgets(creer_app, nom):
     ("Windows Dark", "3rd-Wing.png"),
     ("VFA-103 Dark", "VFA-103.png"),
     ("VFA-103 Light", "VFA-103.png"),
+    ("GCM Light", "GCM.png"),
+    ("VF-31 Dark", "VF-31.png"),
 ])
 def test_logo_selon_le_theme(creer_app, nom, logo):
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
     app.appliquer_theme(nom)
     assert app.logo_affiche == logo
     assert app.label_logo.cget("image") == str(app.logo_img)
+
+
+# Un logo plus haut que large, comme celui du GCM, ne doit pas agrandir la fenêtre
+@pytest.mark.parametrize("nom", list(affichage.THEMES))
+def test_logo_tient_dans_son_cadre(creer_app, nom):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    app.appliquer_theme(nom)
+    assert app.logo_img.width() <= 112
+    assert app.logo_img.height() <= 112
 
 
 def test_theme_applique_aux_widgets_crees_ensuite(creer_app, tmp_path):
