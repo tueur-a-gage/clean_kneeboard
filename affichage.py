@@ -47,6 +47,8 @@ LIBELLES = {NETTOYE: "Nettoyés", D_ORIGINE: "D'origine", PARTIEL: "Partiels", R
 TAILLE_ICONE = 18
 # Hauteur d'une ligne de la liste des terrains, pour que l'icône y tienne
 HAUTEUR_LIGNE = 26
+# Largeur des messages avant que la fenêtre soit affichée : ensuite, celle de leur colonne
+LARGEUR_MESSAGE = 400
 # Lignes visibles sans ascenseur : au moins dans la liste des terrains, qui s'étire jusqu'au logo,
 # et dans celle des cartes des mods
 LIGNES_TERRAINS = 15
@@ -221,9 +223,12 @@ class Application:
         self.logo_img = None
         self.logo_affiche = None
 
-        # Au milieu, sous les cartes : les messages
-        self.label_message = tk.Label(frame_principal, text="", fg="green", anchor="w", justify="left")
+        # Au milieu, sous les cartes : les messages. Un message long passe à la ligne, à la
+        # largeur de la colonne, pour être lu en entier sans élargir la fenêtre.
+        self.label_message = tk.Label(frame_principal, text="", fg="green", anchor="sw", justify="left",
+                                      wraplength=LARGEUR_MESSAGE)
         self.label_message.grid(row=1, column=1, sticky="sew", padx=(0, 10), pady=(10, 0))
+        self.label_message.bind("<Configure>", self.ajuster_largeur_message)
 
         # En bas à droite, sous l'aperçu : sur deux lignes, le dossier de DCS,
         # puis le résultat de sa vérification et le bouton pour le changer.
@@ -593,6 +598,23 @@ class Application:
     def afficher_message(self, message, erreur=False):
         self.message_erreur = erreur
         self.label_message.config(text=message, fg=self.palette()["erreur" if erreur else "succes"])
+        self.agrandir_si_besoin()
+
+    # Le message passe à la ligne à la largeur de sa colonne
+    def ajuster_largeur_message(self, event):
+        largeur = max(event.width - 4, 100)
+        if int(self.label_message.cget("wraplength")) != largeur:
+            self.label_message.config(wraplength=largeur)
+
+    # Une fois la fenêtre ouverte, sa taille est fixée : un message sur plusieurs lignes
+    # serait coupé. La fenêtre s'agrandit alors en hauteur pour qu'il soit lu en entier.
+    def agrandir_si_besoin(self):
+        if not self.root.winfo_ismapped():
+            return
+        self.root.update_idletasks()
+        besoin = self.root.winfo_reqheight()
+        if besoin > self.root.winfo_height():
+            self.root.geometry(f"{self.root.winfo_width()}x{besoin}")
 
     # Couleurs du thème courant
     def palette(self):

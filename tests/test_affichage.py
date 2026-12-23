@@ -2,6 +2,7 @@ import os
 import sys
 import time
 import tkinter as tk
+from types import SimpleNamespace
 
 import pytest
 
@@ -784,3 +785,30 @@ def test_boutons_tout_sur_deux_tiers_de_la_colonne(creer_app, root):
     cadre = app.bouton_nettoyer_tout.master
     for bouton in (app.bouton_nettoyer_tout, app.bouton_restaurer_tout):
         assert bouton.winfo_width() == pytest.approx(cadre.winfo_width() * 2 / 3, abs=2)
+
+
+# Un message long passe à la ligne, à la largeur de sa colonne, au lieu d'être coupé
+def test_message_long_passe_a_la_ligne(creer_app, root):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    app.afficher_message("Un message d'erreur très long " * 20, erreur=True)
+    root.update_idletasks()
+    assert 0 < int(app.label_message.cget("wraplength")) <= affichage.LARGEUR_MESSAGE
+    assert app.label_message.winfo_reqwidth() <= affichage.LARGEUR_MESSAGE + 10
+    app.ajuster_largeur_message(SimpleNamespace(width=300))
+    assert int(app.label_message.cget("wraplength")) == 296
+
+
+# Fenêtre ouverte, de taille fixée : elle s'agrandit en hauteur pour un message long
+def test_la_fenetre_s_agrandit_pour_un_message_long(creer_app, root, monkeypatch):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    tailles = []
+    monkeypatch.setattr(root, "winfo_ismapped", lambda: 1)
+    monkeypatch.setattr(root, "winfo_width", lambda: 1300)
+    monkeypatch.setattr(root, "winfo_height", lambda: 200)
+    monkeypatch.setattr(root, "geometry", lambda taille=None: tailles.append(taille))
+    app.afficher_message("Un message d'erreur très long " * 20, erreur=True)
+    assert tailles == [f"1300x{root.winfo_reqheight()}"]
+    # Assez haute : la fenêtre garde sa taille
+    monkeypatch.setattr(root, "winfo_height", lambda: 5000)
+    app.afficher_message("Court")
+    assert len(tailles) == 1

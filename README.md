@@ -33,7 +33,7 @@ Sous la liste, le nombre de terrains de chaque statut. **Masquer les terrains sa
 - **▼** retire les cartes sélectionnées, **▼▼** toutes les cartes de DCS du terrain, après les avoir sauvegardées ;
 - **▲** remet les cartes sélectionnées, **▲▲** toutes les cartes retirées du terrain.
 
-**À droite, l'aperçu** de la carte sélectionnée. Sélectionner une carte dans une liste désélectionne les autres. En bas à droite, sous l'aperçu et au niveau du logo, le dossier de DCS, puis le résultat de sa vérification et le bouton **Changer de dossier…**. Les messages s'affichent en bas, sous les cartes.
+**À droite, l'aperçu** de la carte sélectionnée. Sélectionner une carte dans une liste désélectionne les autres. En bas à droite, sous l'aperçu et au niveau du logo, le dossier de DCS, puis le résultat de sa vérification et le bouton **Changer de dossier…**. Les messages s'affichent en bas, sous les cartes : un message long passe à la ligne, et la fenêtre s'agrandit si besoin pour qu'il soit lu en entier.
 
 Les boutons des actions impossibles sont grisés : rien de sélectionné, liste vide, aucun terrain à nettoyer ou à restaurer.
 
