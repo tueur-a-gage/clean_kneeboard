@@ -644,6 +644,8 @@ class Application:
             terrains = {nom.split("/")[0] for nom in resultat.reussis}
             message += f" sur {len(terrains)} terrain(s)"
         message += "."
+        if resultat.perimees:
+            message += f" {len(resultat.perimees)} sauvegarde(s) périmée(s) supprimée(s)."
         if not resultat.echecs:
             self.afficher_message(message)
             return

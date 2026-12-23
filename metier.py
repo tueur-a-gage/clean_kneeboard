@@ -38,6 +38,8 @@ class SauvegardeErreur(Exception):
 class Resultat:
     reussis: list = field(default_factory=list)
     echecs: dict = field(default_factory=dict)  # nom du fichier -> message d'erreur
+    # sauvegardes supprimées sans être restaurées : la carte est déjà dans Kneeboard
+    perimees: list = field(default_factory=list)
 
 
 # Suffixe des copies en cours. Un arrêt brutal peut en laisser une : elle n'est pas une fiche.
@@ -56,7 +58,7 @@ def sont_identiques(fichier1, fichier2):
 
 
 # Copie via un fichier temporaire, comparé à l'original avant de prendre son nom définitif,
-# pour ne jamais laisser de fichier tronqué à destination
+# pour ne jamais laisser de fichier tronqué à destination.
 def copier_fichier(src, dest):
     temporaire = dest + SUFFIXE_TEMPORAIRE
     try:
@@ -100,25 +102,39 @@ def lister_fichiers_a_restaurer(base_dir, terrain):
         presents = {f.lower() for f in os.listdir(kneeboard_path)}
     return [f for f in lister_fichiers_origin(base_dir, terrain) if f.lower() not in presents]
 
+# Supprime les sauvegardes des cartes présentes dans Kneeboard. DCS gère ses cartes : s'il en
+# a réinstallé une déjà retirée, c'est elle qui fait foi et l'ancienne sauvegarde est périmée.
+def supprimer_sauvegardes_perimees(base_dir, terrain, resultat):
+    for fichier in lister_fichiers_origin(base_dir, terrain):
+        if not os.path.isfile(os.path.join(chemin_kneeboard(base_dir, terrain), fichier)):
+            continue
+        try:
+            os.remove(os.path.join(chemin_sauvegarde(base_dir, terrain), fichier))
+            resultat.perimees.append(fichier)
+        except OSError as e:
+            resultat.echecs[fichier] = f"Sauvegarde périmée impossible à supprimer : {e}"
+
+
 # Restaure des fichiers de Kneeboard_origin : chacun est déplacé dans Kneeboard.
 # La sauvegarde n'est supprimée qu'une fois la copie vérifiée identique ; si elle ne
-# peut pas l'être, le fichier reste restauré et l'échec est signalé. Un fichier différent
-# déjà présent dans Kneeboard n'est jamais remplacé : il n'a pas de sauvegarde.
-# Kneeboard_origin est supprimé quand il est vide.
+# peut pas l'être, le fichier reste restauré et l'échec est signalé. Une carte déjà
+# présente dans Kneeboard n'est jamais remplacée : les sauvegardes périmées du terrain
+# sont d'abord supprimées. Kneeboard_origin est supprimé quand il est vide.
 def restaurer_fichiers(fichiers, base_dir, terrain):
     kneeboard_origin_path = chemin_sauvegarde(base_dir, terrain)
     kneeboard_path = chemin_kneeboard(base_dir, terrain)
     resultat = Resultat()
+    supprimer_sauvegardes_perimees(base_dir, terrain, resultat)
     for fichier in fichiers:
+        if fichier in resultat.perimees or fichier in resultat.echecs:
+            continue
         sauvegarde = os.path.join(kneeboard_origin_path, fichier)
         copie = os.path.join(kneeboard_path, fichier)
         try:
             os.makedirs(kneeboard_path, exist_ok=True)
-            if not os.path.lexists(copie):
-                copier_fichier(sauvegarde, copie)
-            elif not sont_identiques(sauvegarde, copie):
-                raise OSError("une carte différente du même nom est déjà dans Kneeboard, "
-                              "elle n'a pas été remplacée")
+            if os.path.lexists(copie):
+                raise OSError("ce nom est déjà pris dans Kneeboard, rien n'a été remplacé")
+            copier_fichier(sauvegarde, copie)
             resultat.reussis.append(fichier)
         except OSError as e:
             resultat.echecs[fichier] = str(e)
@@ -142,21 +158,18 @@ def supprimer_sauvegarde_vide(base_dir, terrain):
     except OSError:
         pass
 
-# Fonction pour sauvegarder un fichier dans le répertoire origin.
-# Une sauvegarde existante n'est jamais écrasée : si son contenu diffère,
-# le fichier est sauvegardé sous un autre nom, par exemple "carte (2).png".
+# Fonction pour sauvegarder un fichier dans le répertoire origin, sous son nom.
+# Une sauvegarde au contenu différent est périmée : DCS a installé une autre version de la
+# carte depuis. Elle est remplacée, une fois la nouvelle copie vérifiée identique.
 def sauvegarder_fichier(fichier, base_dir, terrain):
     src = os.path.join(chemin_kneeboard(base_dir, terrain), fichier)
-    kneeboard_origin_path = chemin_sauvegarde(base_dir, terrain)
-    os.makedirs(kneeboard_origin_path, exist_ok=True)
-    nom, extension = os.path.splitext(fichier)
-    dest = os.path.join(kneeboard_origin_path, fichier)
-    numero = 2
-    while os.path.exists(dest):
-        if os.path.isfile(dest) and sont_identiques(src, dest):
+    dest = os.path.join(chemin_sauvegarde(base_dir, terrain), fichier)
+    os.makedirs(chemin_sauvegarde(base_dir, terrain), exist_ok=True)
+    if os.path.lexists(dest):
+        if not os.path.isfile(dest):
+            raise OSError(f"{dest} existe et n'est pas un fichier")
+        if sont_identiques(src, dest):
             return
-        dest = os.path.join(kneeboard_origin_path, f"{nom} ({numero}){extension}")
-        numero += 1
     copier_fichier(src, dest)
 
 # Fonction pour supprimer des fichiers d'un terrain, après les avoir tous sauvegardés
@@ -254,6 +267,7 @@ def compter(base_dir, terrain):
 # devenant « terrain/fichier »
 def ajouter_resultat(total, resultat, terrain):
     total.reussis.extend(f"{terrain}/{f}" for f in resultat.reussis)
+    total.perimees.extend(f"{terrain}/{f}" for f in resultat.perimees)
     total.echecs.update({f"{terrain}/{f}": e for f, e in resultat.echecs.items()})
 
 
@@ -281,16 +295,16 @@ def nettoyer_tous_les_terrains(base_dir, terrains):
     return total
 
 
-# Remet les fiches d'origine de tous les terrains. Un terrain illisible est signalé,
+# Remet les fiches d'origine de tous les terrains, et supprime les sauvegardes périmées,
+# même des terrains qui n'ont rien à restaurer. Un terrain illisible est signalé,
 # les autres sont traités.
 def restaurer_tous_les_terrains(base_dir, terrains):
     total = Resultat()
     for terrain in terrains:
         try:
-            fichiers = lister_fichiers_a_restaurer(base_dir, terrain)
+            resultat = restaurer_fichiers(lister_fichiers_a_restaurer(base_dir, terrain), base_dir, terrain)
         except OSError as e:
             total.echecs[terrain] = f"Lecture impossible : {e}"
             continue
-        if fichiers:
-            ajouter_resultat(total, restaurer_fichiers(fichiers, base_dir, terrain), terrain)
+        ajouter_resultat(total, resultat, terrain)
     return total

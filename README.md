@@ -65,9 +65,9 @@ Le choix est mémorisé dans `config.json`, avec le dossier de DCS.
 
 Chaque terrain a un dossier `Kneeboard`, que DCS lit, et un dossier `Kneeboard_origin`, créé par l'application à côté du premier. Avant d'être supprimée de `Kneeboard`, une fiche est copiée dans `Kneeboard_origin`, et la copie est vérifiée identique. C'est la seule copie des fiches d'origine de DCS : il ne faut pas supprimer ce dossier.
 
-Restaurer une fiche la déplace dans l'autre sens : elle est copiée dans `Kneeboard`, puis, une fois la copie vérifiée identique, sa sauvegarde est supprimée de `Kneeboard_origin`. Quand ce dossier est vide, il est supprimé. Si la sauvegarde ne peut pas être supprimée, la fiche reste restaurée et l'échec est signalé. Si une fiche différente du même nom est déjà dans `Kneeboard`, elle n'est pas remplacée : la sauvegarde est conservée et l'échec est signalé.
+Restaurer une fiche la déplace dans l'autre sens : elle est copiée dans `Kneeboard`, puis, une fois la copie vérifiée identique, sa sauvegarde est supprimée de `Kneeboard_origin`. Quand ce dossier est vide, il est supprimé. Si la sauvegarde ne peut pas être supprimée, la fiche reste restaurée et l'échec est signalé.
 
-Une sauvegarde n'est jamais écrasée. Si une fiche du même nom, mais au contenu différent, est déjà sauvegardée, la nouvelle copie prend un autre nom, par exemple `carte (2).png`.
+DCS gère ses cartes : s'il réinstalle ou met à jour une fiche déjà retirée, celle de `Kneeboard` fait foi, et l'ancienne sauvegarde est périmée. Elle n'est jamais restaurée. Retirer à nouveau la fiche remplace la sauvegarde par la nouvelle version ; restaurer des fiches du terrain, ou tous les terrains, supprime les sauvegardes périmées. L'application ne garde pas d'historique des versions.
 
 ## En cas d'erreur
 

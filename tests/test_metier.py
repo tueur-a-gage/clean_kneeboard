@@ -50,12 +50,12 @@ def test_suppression_ignore_les_sous_dossiers(tmp_path, kneeboard):
     assert noms(kneeboard) == ["04_AD_Day_base.png", "0sub"]
 
 
-def test_sauvegarde_differente_jamais_ecrasee(tmp_path, kneeboard, origin):
+def test_sauvegarde_perimee_remplacee(tmp_path, kneeboard, origin):
     origin.mkdir()
     (origin / "a.png").write_text("ancienne version")
     supprimer_tout(tmp_path)
-    assert (origin / "a.png").read_text() == "ancienne version"
-    assert (origin / "a (2).png").read_text() == "contenu a.png"
+    assert noms(origin) == ["a.png", "b.png"]
+    assert (origin / "a.png").read_text() == "contenu a.png"
 
 
 def test_sauvegarde_identique_pas_dupliquee(tmp_path, kneeboard, origin):
@@ -365,24 +365,25 @@ def test_restaurer_tous_les_terrains_fait_le_menage(tmp_path):
     assert noms(tmp_path / "B/Kneeboard") == ["04_AD_Day_b.png", "b.png"]
 
 
-# Une carte remise par DCS ou un mod depuis l'affichage de la liste n'a pas de sauvegarde (#32)
-def test_restaurer_ne_remplace_pas_une_carte_differente(tmp_path, kneeboard, origin):
+# Une carte remise par DCS depuis l'affichage de la liste fait foi : elle n'est pas remplacée,
+# et sa sauvegarde périmée est supprimée (#32, #36)
+@pytest.mark.parametrize("sauvegarde", ["ancienne version", "contenu a.png"])
+def test_restaurer_une_carte_deja_presente(tmp_path, kneeboard, origin, sauvegarde):
     origin.mkdir()
-    (origin / "a.png").write_text("ancienne version")
+    (origin / "a.png").write_text(sauvegarde)
     resultat = metier.restaurer_fichiers(["a.png"], tmp_path, TERRAIN)
-    assert resultat.reussis == []
-    assert "n'a pas été remplacée" in resultat.echecs["a.png"]
-    assert (kneeboard / "a.png").read_text() == "contenu a.png"
-    assert (origin / "a.png").read_text() == "ancienne version"
-
-
-def test_restaurer_une_carte_deja_presente_et_identique(tmp_path, kneeboard, origin):
-    origin.mkdir()
-    (origin / "a.png").write_text("contenu a.png")
-    resultat = metier.restaurer_fichiers(["a.png"], tmp_path, TERRAIN)
-    assert resultat.reussis == ["a.png"] and resultat.echecs == {}
+    assert (resultat.reussis, resultat.perimees, resultat.echecs) == ([], ["a.png"], {})
     assert (kneeboard / "a.png").read_text() == "contenu a.png"
     assert not origin.exists()
+
+
+# Un dossier du même nom que la carte n'est pas une version de la carte
+def test_restaurer_un_nom_deja_pris_garde_la_sauvegarde(tmp_path, kneeboard, origin):
+    creer(tmp_path, f"{TERRAIN}/Kneeboard_origin/c.png")
+    (kneeboard / "c.png").mkdir()
+    resultat = metier.restaurer_fichiers(["c.png"], tmp_path, TERRAIN)
+    assert list(resultat.echecs) == ["c.png"] and resultat.perimees == []
+    assert noms(origin) == ["c.png"]
 
 
 # Copie de même taille et de même date que l'original, mais au contenu abîmé, sans erreur signalée
@@ -477,3 +478,65 @@ def test_copie_interrompue_absente_des_listes(tmp_path, monkeypatch):
     assert metier.lister_fichiers_a_supprimer(tmp_path, TERRAIN) == ["a.png"]
     assert metier.lister_fichiers_origin(tmp_path, TERRAIN) == ["b.png"]
     assert metier.lister_fichiers_conserves(tmp_path, TERRAIN) == ["04_AD_Day_a.png"]
+
+
+# Contenu des fichiers d'un dossier, selon leur chemin
+def contenus(dossier):
+    return {p.relative_to(dossier).as_posix(): p.read_text() for p in dossier.rglob("*") if p.is_file()}
+
+
+# DCS met à jour une carte déjà retirée : seule la version récente est gardée puis
+# restaurée, et Kneeboard_origin est supprimé (#36)
+def test_mise_a_jour_de_dcs_puis_restauration(tmp_path):
+    kneeboard, origin = tmp_path / "T/Kneeboard", tmp_path / "T/Kneeboard_origin"
+    kneeboard.mkdir(parents=True)
+    for version in ("v1", "v2", "v3"):
+        (kneeboard / "a.png").write_text(version)
+        assert metier.nettoyer_tous_les_terrains(tmp_path, ["T"]).echecs == {}
+        assert contenus(origin) == {"a.png": version}
+    assert metier.restaurer_tous_les_terrains(tmp_path, ["T"]).reussis == ["T/a.png"]
+    assert contenus(kneeboard) == {"a.png": "v3"}
+    assert not origin.exists()
+
+
+# Restaurer supprime aussi les sauvegardes périmées, même d'un terrain sans rien à restaurer
+def test_restaurer_tout_supprime_les_sauvegardes_perimees(tmp_path):
+    creer(tmp_path, "A/Kneeboard/a.png", "A/Kneeboard_origin/a.png", "A/Kneeboard_origin/b.png",
+          "B/Kneeboard/c.png", "B/Kneeboard_origin/c.png")
+    resultat = metier.restaurer_tous_les_terrains(tmp_path, ["A", "B"])
+    assert (resultat.reussis, resultat.perimees, resultat.echecs) == (["A/b.png"], ["A/a.png", "B/c.png"], {})
+    assert contenus(tmp_path / "A") == {"Kneeboard/a.png": "contenu A/Kneeboard/a.png",
+                                        "Kneeboard/b.png": "contenu A/Kneeboard_origin/b.png"}
+    assert contenus(tmp_path / "B") == {"Kneeboard/c.png": "contenu B/Kneeboard/c.png"}
+    assert not (tmp_path / "B/Kneeboard_origin").exists()
+
+
+def test_sauvegarde_perimee_impossible_a_supprimer(tmp_path, kneeboard, origin, monkeypatch):
+    def remove(chemin):
+        raise PermissionError("accès refusé")
+
+    origin.mkdir()
+    (origin / "a.png").write_text("ancienne version")
+    monkeypatch.setattr(metier.os, "remove", remove)
+    resultat = metier.restaurer_fichiers(["a.png"], tmp_path, TERRAIN)
+    assert (resultat.reussis, resultat.perimees) == ([], [])
+    assert "accès refusé" in resultat.echecs["a.png"]
+    assert (kneeboard / "a.png").read_text() == "contenu a.png"
+
+
+# La sauvegarde n'est pas remplacée tant que la nouvelle copie n'est pas vérifiée
+def test_copie_abimee_ne_remplace_pas_la_sauvegarde(tmp_path, kneeboard, origin, monkeypatch):
+    origin.mkdir()
+    (origin / "a.png").write_text("ancienne version")
+    monkeypatch.setattr(metier.shutil, "copy2", copie_abimee)
+    with pytest.raises(metier.SauvegardeErreur):
+        supprimer_tout(tmp_path)
+    assert contenus(origin) == {"a.png": "ancienne version"}
+    assert (kneeboard / "a.png").read_text() == "contenu a.png"
+
+
+def test_dossier_du_meme_nom_que_la_carte_annule_la_suppression(tmp_path, kneeboard, origin):
+    (origin / "a.png").mkdir(parents=True)
+    with pytest.raises(metier.SauvegardeErreur, match="n'est pas un fichier"):
+        supprimer_tout(tmp_path)
+    assert noms(kneeboard) == ["04_AD_Day_base.png", "a.png", "b.png"]
