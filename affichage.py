@@ -12,8 +12,8 @@ from config import (
     charger_dossier,
     charger_prefixes,
     charger_theme,
-    chemin_config,
     chemin_journal,
+    completer_config,
     enregistrer_dossier,
     enregistrer_theme,
     journaliser,
@@ -185,8 +185,10 @@ class InfoBulle:
 
 
 class Application:
-    def __init__(self, root, dossier_dcs, theme=THEME_PAR_DEFAUT):
+    def __init__(self, root, dossier_dcs, theme=THEME_PAR_DEFAUT, erreur_config=""):
         self.root = root
+        # Problème des mods dans config.json, affiché tant qu'il n'y a pas d'autre message
+        self.erreur_config = erreur_config
         # Dossier d'installation de DCS, choisi par l'utilisateur, et son dossier des terrains
         self.dossier_dcs = dossier_dcs
         self.base_dir = dossier_terrains(dossier_dcs)
@@ -457,6 +459,7 @@ class Application:
         self.mettre_a_jour_boutons()
 
         if terrain:
+            erreur = erreur or self.erreur_config
             self.afficher_message(erreur, erreur=bool(erreur))
         else:
             self.afficher_message(self.message_aucun_terrain(), erreur=True)
@@ -487,23 +490,7 @@ class Application:
         return (f"Aucun terrain avec des kneeboards dans {self.base_dir}\n"
                 "Vérifiez le dossier ou décochez « Masquer les terrains sans rien à gérer ».")
 
-    # À l'ouverture : signale un problème dans config.json, ou l'absence de mod, puis demande le dossier de DCS
-    # s'il manque
-    def verifier_a_l_ouverture(self, erreur_config):
-        if erreur_config:
-            messagebox.showerror("Cartes des mods à définir",
-                                 f"{erreur_config}\n\n"
-                                 "Sans leur préfixe, les cartes des mods sont retirées comme celles de DCS : ne "
-                                 "nettoyez pas les terrains avant d'avoir complété ce fichier et relancé "
-                                 "l'application.\n\n"
-                                 f"{chemin_config()}\n\n"
-                                 "Exemple, pour le mod de Minsk :\n"
-                                 '{\n  "prefixes_conserves": ["04_AD_Day"]\n}',
-                                 parent=self.root)
-        if not os.path.isdir(self.base_dir):
-            self.demander_dossier()
-
-    # Sans dossier utilisable : le demander. Si aucun dossier n'est mémorisé
+    # À l'ouverture, sans dossier utilisable : le demander. Si aucun dossier n'est mémorisé
     # ni trouvé dans le registre, une erreur explique d'abord pourquoi.
     def demander_dossier(self):
         if not self.dossier_dcs:
@@ -813,9 +800,13 @@ if __name__ == "__main__":
     # Création de la fenêtre principale
     root = tk.Tk()
     root.report_callback_exception = SignalerErreur(root)
+    try:
+        completer_config()
+    except OSError as e:
+        print(f"config.json non complété : {e}")
     prefixes, erreur_config = charger_prefixes()
     definir_prefixes_conserves(prefixes)
-    app = Application(root, charger_dossier(), charger_theme())
+    app = Application(root, charger_dossier(), charger_theme(), erreur_config)
 
     # Centrer la fenêtre principale
     root.update_idletasks()
@@ -825,7 +816,8 @@ if __name__ == "__main__":
     y = (root.winfo_screenheight() // 2) - (height // 2)
     root.geometry(f"{width}x{height}+{x}+{y}")
 
-    # Problèmes à signaler dès l'ouverture de la fenêtre
-    root.after(200, app.verifier_a_l_ouverture, erreur_config)
+    # Dossier absent : le demander dès l'ouverture de la fenêtre
+    if not os.path.isdir(app.base_dir):
+        root.after(200, app.demander_dossier)
 
     root.mainloop()

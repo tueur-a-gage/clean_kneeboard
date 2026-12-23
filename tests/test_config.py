@@ -153,7 +153,7 @@ def test_aucun_mod_defini_signale(appdata, contenu):
     if contenu is not None:
         ecrire_config(appdata, contenu)
     prefixes, erreur = config.charger_prefixes()
-    assert prefixes == [] and "Aucun mod" in erreur
+    assert (prefixes, erreur) == ([], "Pas de mods configurés")
 
 
 @pytest.mark.parametrize("contenu, prefixes", [
@@ -188,3 +188,28 @@ def test_enregistrer_le_theme_garde_les_prefixes(appdata):
     config.enregistrer_theme("VFA-103 Dark")
     assert config.charger_prefixes() == (["MOD_"], "")
     assert not (appdata / "CleanKneeboard" / "config.invalide.json").exists()
+
+
+# Au lancement, les réglages absents sont ajoutés, sans toucher aux autres (#39)
+@pytest.mark.parametrize("contenu, attendu", [
+    (None, {"theme": "Windows Light", "prefixes_conserves": []}),
+    ({"theme": "VFA-103 Light"}, {"theme": "VFA-103 Light", "prefixes_conserves": []}),
+    ({"dossier_dcs": "D", "prefixes_conserves": ["MOD_"]},
+     {"dossier_dcs": "D", "prefixes_conserves": ["MOD_"], "theme": "Windows Light"}),
+])
+def test_completer_la_configuration(appdata, contenu, attendu):
+    if contenu is not None:
+        ecrire_config(appdata, contenu)
+    config.completer_config()
+    assert json.loads((appdata / "CleanKneeboard" / "config.json").read_text(encoding="utf-8")) == attendu
+
+
+# Un fichier complet n'est pas réécrit, un fichier invalide n'est pas modifié
+@pytest.mark.parametrize("texte", ['{"theme":"x",  "prefixes_conserves":["MOD_"]}', '{"prefixes_conserves": ["MOD_"'])
+def test_configuration_laissee_telle_quelle(appdata, texte):
+    ecrire_config(appdata, {})
+    fichier = appdata / "CleanKneeboard" / "config.json"
+    fichier.write_text(texte, encoding="utf-8")
+    config.completer_config()
+    assert fichier.read_text(encoding="utf-8") == texte
+    assert [p.name for p in fichier.parent.iterdir()] == ["config.json"]

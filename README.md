@@ -71,10 +71,10 @@ DCS gère ses cartes : s'il réinstalle ou met à jour une fiche déjà retirée
 
 ## Définir les mods à conserver
 
-Les cartes d'un mod sont reconnues au début de leur nom. L'application n'en connaît aucun d'avance : chaque mod se déclare à la main dans `config.json`, y compris celui de Minsk. Si aucun mod n'est défini, ou si le fichier n'existe pas, elle le signale à chaque ouverture.
+Les cartes d'un mod sont reconnues au début de leur nom. L'application n'en connaît aucun d'avance : chaque mod se déclare à la main dans `config.json`, y compris celui de Minsk. Tant qu'aucun mod n'est défini, la zone des messages indique « Pas de mods configurés » ; les boutons fonctionnent normalement.
 
-1. Fermer l'application et ouvrir `%APPDATA%\CleanKneeboard\config.json` avec le Bloc-notes. S'il n'existe pas, le créer, ainsi que le dossier `CleanKneeboard`.
-2. Ajouter la liste `prefixes_conserves`, en gardant les autres réglages et en les séparant par une virgule. Par exemple, pour les cartes de jour du [mod de Minsk](https://www.digitalcombatsimulator.com/en/files/3312200/), qui commencent par `04_AD_Day` :
+1. Lancer l'application une fois : elle crée `%APPDATA%\CleanKneeboard\config.json` s'il n'existe pas, et y ajoute les réglages absents. Puis la fermer.
+2. Ouvrir ce fichier avec le Bloc-notes et compléter la liste `prefixes_conserves`. Par exemple, pour les cartes de jour du [mod de Minsk](https://www.digitalcombatsimulator.com/en/files/3312200/), qui commencent par `04_AD_Day` :
 
    ```json
    {
@@ -90,7 +90,7 @@ Les cartes d'un mod sont reconnues au début de leur nom. L'application n'en con
 
 Les majuscules et les minuscules ne comptent pas. Choisir un préfixe assez long pour ne pas correspondre aussi à des cartes de DCS.
 
-Si le fichier contient une erreur, l'application le signale à l'ouverture : ne pas nettoyer les terrains avant de l'avoir corrigée. Si un réglage est enregistré entre-temps, le fichier invalide est gardé sous le nom `config.invalide.json`.
+Si le fichier contient une erreur, la zone des messages le signale : ne pas nettoyer les terrains avant de l'avoir corrigée. Si un réglage est enregistré entre-temps, le fichier invalide est gardé sous le nom `config.invalide.json`.
 
 ## En cas d'erreur
 

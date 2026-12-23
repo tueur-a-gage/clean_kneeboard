@@ -929,27 +929,17 @@ def test_demander_le_dossier_a_l_ouverture(root, tmp_path, monkeypatch, connu, a
     assert appels == attendu
 
 
-# À l'ouverture, une erreur dans config.json est signalée avant de demander le dossier (#39)
-@pytest.mark.parametrize("erreur, dossier_valide, attendu", [
-    ("", True, []),
-    ("virgule oubliée", True, ["virgule oubliée"]),
-    ("virgule oubliée", False, ["virgule oubliée", "dossier"]),
-    ("", False, ["dossier"]),
-])
-def test_verifications_a_l_ouverture(root, dcs, terrains, tmp_path, monkeypatch, erreur, dossier_valide, attendu):
-    appels = []
-    monkeypatch.setattr(affichage.messagebox, "showerror",
-                        lambda titre, texte, **options: appels.append(texte.split("\n")[0]))
-    app = affichage.Application(root, str(dcs if dossier_valide else tmp_path / "absent"))
-    monkeypatch.setattr(app, "demander_dossier", lambda: appels.append("dossier"))
-    app.verifier_a_l_ouverture(erreur)
-    assert appels == attendu
-
-
-# Le message indique le fichier à compléter et ce qu'il faut y écrire
-def test_message_sans_mod_defini(creer_app, monkeypatch):
-    messages = []
-    monkeypatch.setattr(affichage.messagebox, "showerror", lambda titre, texte, **options: messages.append(texte))
-    creer_app("A/Kneeboard/a.png", terrains=("A",)).verifier_a_l_ouverture("Aucun mod")
-    assert affichage.chemin_config() in messages[0]
-    assert '"prefixes_conserves": ["04_AD_Day"]' in messages[0]
+# Sans mod défini, la zone des messages le signale, sans fenêtre ni blocage (#39)
+def test_pas_de_mods_configures(root, dcs, terrains, monkeypatch):
+    monkeypatch.setattr(affichage.messagebox, "showerror", lambda *args, **options: pytest.fail("fenêtre ouverte"))
+    for terrain in ("A", "B"):
+        (terrains / terrain / "Kneeboard").mkdir(parents=True)
+        (terrains / terrain / "Kneeboard" / "a.png").write_text("a")
+    app = affichage.Application(root, str(dcs), erreur_config="Pas de mods configurés")
+    assert app.label_message.cget("text") == "Pas de mods configurés" and app.message_erreur
+    # Le résultat d'une action le remplace, puis il revient
+    app.supprimer_tous_les_fichiers()
+    assert app.label_message.cget("text") == "1 fichier(s) supprimé(s)."
+    app.choisir_terrain("B")
+    assert app.label_message.cget("text") == "Pas de mods configurés"
+    assert etats_des_boutons(app)["nettoyer_tout"] == "normal"
