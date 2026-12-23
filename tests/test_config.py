@@ -100,3 +100,21 @@ def test_enregistrer_remplace_une_configuration_invalide(appdata):
     fichier.write_text("[]", encoding="utf-8")
     config.enregistrer_theme("VFA-103 Dark")
     assert config.charger_theme() == "VFA-103 Dark"
+
+
+def test_journal_a_cote_de_la_configuration(appdata):
+    config.journaliser("première erreur")
+    config.journaliser("deuxième erreur")
+    journal = appdata / "CleanKneeboard" / "erreurs.log"
+    assert config.chemin_journal() == str(journal)
+    contenu = journal.read_text(encoding="utf-8")
+    assert contenu.index("première erreur") < contenu.index("deuxième erreur")
+
+
+def test_journal_trop_gros_recommence(monkeypatch):
+    monkeypatch.setattr(config, "TAILLE_MAX_JOURNAL", 10)
+    config.journaliser("ancienne erreur")
+    config.journaliser("nouvelle erreur")
+    with open(config.chemin_journal(), encoding="utf-8") as f:
+        contenu = f.read()
+    assert "nouvelle erreur" in contenu and "ancienne erreur" not in contenu

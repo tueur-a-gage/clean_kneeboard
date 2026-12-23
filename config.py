@@ -1,5 +1,6 @@
 import json
 import os
+from datetime import datetime
 
 from metier import dossier_dcs_depuis
 
@@ -9,11 +10,28 @@ DOSSIER_PAR_DEFAUT = r"S:\DCS World"
 # Thème tant que l'utilisateur n'en a pas choisi un autre : couleurs du système
 THEME_PAR_DEFAUT = "Windows Light"
 
+# Au-delà de cette taille, en octets, le journal des erreurs recommence à zéro
+TAILLE_MAX_JOURNAL = 1_000_000
+
 
 # Sous Windows : %APPDATA%\CleanKneeboard\config.json
 def chemin_config():
     base = os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), ".config")
     return os.path.join(base, "CleanKneeboard", "config.json")
+
+
+# Journal des erreurs imprévues, à côté de config.json
+def chemin_journal():
+    return os.path.join(os.path.dirname(chemin_config()), "erreurs.log")
+
+
+# Ajoute une erreur datée au journal ; lève OSError en cas d'échec
+def journaliser(texte):
+    chemin = chemin_journal()
+    os.makedirs(os.path.dirname(chemin), exist_ok=True)
+    plein = os.path.exists(chemin) and os.path.getsize(chemin) > TAILLE_MAX_JOURNAL
+    with open(chemin, "w" if plein else "a", encoding="utf-8", errors="backslashreplace") as f:
+        f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S}\n{texte.rstrip()}\n\n")
 
 
 # Contenu de config.json, ou dictionnaire vide s'il est absent ou invalide
