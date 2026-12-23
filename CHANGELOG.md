@@ -16,6 +16,7 @@ Les numéros de version suivent `vX.Y.Z` : Z pour une correction, Y pour une nou
 
 ### Documentation
 
+- Le README est réservé à l'utilisation, avec un démarrage rapide ; les informations de développement sont dans CONTRIBUTING. (issue [#51](https://github.com/tueur-a-gage/clean_kneeboard/issues/51), PR [#58](https://github.com/tueur-a-gage/clean_kneeboard/pull/58))
 - Ajout de ce journal des modifications. (PR [#56](https://github.com/tueur-a-gage/clean_kneeboard/pull/56))
 
 ## [v1.4.0](https://github.com/tueur-a-gage/clean_kneeboard/releases/tag/v1.4.0) — 23 décembre 2026
