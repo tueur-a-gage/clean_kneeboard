@@ -12,14 +12,30 @@ On indique le dossier d'installation de DCS, par défaut `S:\DCS World` : l'appl
 
 Le numéro de version s'affiche en bas à droite de la fenêtre.
 
-Pour le terrain sélectionné :
+La fenêtre a trois colonnes.
 
-- **Supprimer tous les fichiers** retire les fiches du dossier `Kneeboard`, sauf celles des mods de kneeboards : aujourd'hui les fiches de jour du [mod de Minsk](https://www.digitalcombatsimulator.com/en/files/3312200/), qui commencent par `04_AD_Day`. Pour conserver les fiches d'un autre mod, ajouter son préfixe à `PREFIXES_CONSERVES` dans `metier.py`. Chaque fichier est d'abord sauvegardé dans `Kneeboard_origin` ; si une sauvegarde échoue, rien n'est supprimé.
-- **Supprimer la sélection** fait de même, seulement pour les fichiers sélectionnés dans la liste.
-- **Restaurer la sélection** recopie les fichiers sélectionnés de `Kneeboard_origin` vers `Kneeboard`, et **Tout restaurer** les recopie tous.
-- Un fichier apparaît dans une seule liste : « Fichiers à restaurer » ne montre que les sauvegardes absentes de `Kneeboard`. Un fichier restauré passe donc dans la liste de gauche.
-- L'aperçu montre le fichier sélectionné : sélectionner un fichier dans une liste désélectionne l'autre.
-- **Masquer les terrains vides** cache les terrains qui n'ont rien à supprimer ni à restaurer.
+**À gauche, les terrains.** Chaque terrain affiche son statut et trois compteurs : les cartes de DCS encore présentes dans `Kneeboard` (**DCS**), celles qui ont été retirées et sont sauvegardées dans `Kneeboard_origin` (**Retirées**), et celles des mods, conservées (**Mods**).
+
+| Statut | Signification |
+|---|---|
+| ✔ Nettoyé | aucune carte de DCS présente, au moins une retirée |
+| ● D'origine | des cartes de DCS présentes, aucune retirée |
+| ◐ Partiel | des cartes de DCS présentes, d'autres retirées |
+| – Rien à gérer | aucune carte de DCS, ni présente ni retirée |
+
+Sous la liste, le nombre de terrains de chaque statut. **Masquer les terrains sans rien à gérer** cache les terrains « – ». Puis deux boutons agissent sur tous les terrains :
+
+- **Nettoyer tout** retire les cartes de DCS de tous les terrains, sauf celles des mods de kneeboards : aujourd'hui les cartes de jour du [mod de Minsk](https://www.digitalcombatsimulator.com/en/files/3312200/), qui commencent par `04_AD_Day`. Pour conserver les cartes d'un autre mod, ajouter son préfixe à `PREFIXES_CONSERVES` dans `metier.py`. Chaque carte est d'abord sauvegardée dans `Kneeboard_origin` ; si une sauvegarde échoue, rien n'est retiré de ce terrain, et les autres terrains sont nettoyés.
+- **Restaurer tout** remet toutes les cartes d'origine sur tous les terrains.
+
+**Au milieu, les cartes du terrain choisi.** En haut, les cartes de DCS présentes ; en bas, les cartes retirées. Une carte apparaît dans une seule des deux listes. Entre les deux, quatre boutons, expliqués par une bulle d'aide au survol :
+
+- **▼** retire les cartes sélectionnées, **▼▼** toutes les cartes de DCS du terrain, après les avoir sauvegardées ;
+- **▲** remet les cartes sélectionnées, **▲▲** toutes les cartes retirées du terrain.
+
+**À droite, l'aperçu** de la carte sélectionnée. Sélectionner une carte dans une liste désélectionne l'autre.
+
+Les boutons des actions impossibles sont grisés : rien de sélectionné, liste vide, aucun terrain à nettoyer ou à restaurer.
 
 La liste **Thème**, en haut à droite, change les couleurs de la fenêtre et le logo affiché en bas à gauche :
 

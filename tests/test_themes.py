@@ -76,3 +76,17 @@ def test_themes_d_un_nouvel_escadron(monkeypatch):
     assert list(construits)[-1] == "VMA-231 Dark"
     assert "VMA-231 Light" not in construits
     assert construits["VMA-231 Dark"] == themes.Theme("VMA-231 Dark", "VMA-231.png", palette)
+
+
+def test_melanger():
+    assert themes.melanger("#000000", "#ffffff") == "#7f7f7f"
+    assert themes.melanger("#f8c919", "#000000") == "#7c640c"
+    # Noms de couleurs du système sous Windows : pas de mélange possible
+    assert themes.melanger("SystemButtonText", "#ffffff") is None
+
+
+def test_texte_des_boutons_grises():
+    assert themes.texte_bouton_inactif({"texte_bouton": "#000000", "bouton": "#ffffff"}) == "#7f7f7f"
+    # Windows Light : la couleur du système, relevée par palette_systeme
+    assert themes.texte_bouton_inactif({"texte_bouton": "SystemButtonText", "bouton": "SystemButtonFace",
+                                        "texte_bouton_inactif": "SystemDisabledText"}) == "SystemDisabledText"

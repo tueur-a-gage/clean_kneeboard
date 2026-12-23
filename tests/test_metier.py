@@ -208,3 +208,93 @@ def test_plusieurs_prefixes_conserves(tmp_path, kneeboard, monkeypatch):
     monkeypatch.setattr(metier, "PREFIXES_CONSERVES", ("04_AD_Day", "MOD2_"))
     (kneeboard / "MOD2_carte.png").write_text("mod 2")
     assert metier.lister_fichiers_a_supprimer(str(tmp_path), TERRAIN) == ["a.png", "b.png"]
+
+
+def creer(base, *fichiers):
+    for fichier in fichiers:
+        chemin = base / fichier
+        chemin.parent.mkdir(parents=True, exist_ok=True)
+        chemin.write_text(f"contenu {fichier}")
+
+
+def test_fiches_conservees_du_kneeboard(tmp_path, kneeboard):
+    (kneeboard / "04_AD_Day_sous_dossier.png").mkdir()
+    assert metier.lister_fichiers_conserves(tmp_path, TERRAIN) == ["04_AD_Day_base.png"]
+    assert metier.lister_fichiers_conserves(tmp_path, "Absent") == []
+
+
+@pytest.mark.parametrize("fichiers, compteurs, statut", [
+    (["T/Kneeboard/a.png", "T/Kneeboard/04_AD_Day_x.png"], (1, 0, 1), metier.D_ORIGINE),
+    (["T/Kneeboard_origin/a.png", "T/Kneeboard/04_AD_Day_x.png"], (0, 1, 1), metier.NETTOYE),
+    (["T/Kneeboard/a.png", "T/Kneeboard_origin/a.png", "T/Kneeboard_origin/b.png"], (1, 1, 0), metier.PARTIEL),
+    (["T/Kneeboard/04_AD_Day_x.png", "T/Kneeboard/04_AD_Day_y.png"], (0, 0, 2), metier.RIEN_A_GERER),
+    ([], (0, 0, 0), metier.RIEN_A_GERER),
+])
+def test_compteurs_et_statut(tmp_path, fichiers, compteurs, statut):
+    (tmp_path / "T").mkdir()
+    creer(tmp_path, *fichiers)
+    c = metier.compter(tmp_path, "T")
+    assert (c.presentes, c.retirees, c.mods) == compteurs
+    assert c.statut == statut
+
+
+# Le statut « rien à gérer » est celui des terrains vides, masqués dans la liste
+@pytest.mark.parametrize("fichiers", [[], ["T/Kneeboard/a.png"], ["T/Kneeboard_origin/a.png"],
+                                      ["T/Kneeboard/04_AD_Day_x.png"]])
+def test_rien_a_gerer_est_terrain_vide(tmp_path, fichiers):
+    (tmp_path / "T").mkdir()
+    creer(tmp_path, *fichiers)
+    assert (metier.compter(tmp_path, "T").statut == metier.RIEN_A_GERER) == metier.terrain_vide(tmp_path, "T")
+
+
+def test_nettoyer_tous_les_terrains(tmp_path):
+    creer(tmp_path, "A/Kneeboard/a.png", "A/Kneeboard/04_AD_Day_a.png",
+          "B/Kneeboard/b1.png", "B/Kneeboard/b2.png", "C/Kneeboard/04_AD_Day_c.png", "D/Kneeboard_origin/d.png")
+    resultat = metier.nettoyer_tous_les_terrains(tmp_path, ["A", "B", "C", "D"])
+    assert sorted(resultat.reussis) == ["A/a.png", "B/b1.png", "B/b2.png"]
+    assert resultat.echecs == {}
+    assert noms(tmp_path / "A/Kneeboard") == ["04_AD_Day_a.png"]
+    assert noms(tmp_path / "A/Kneeboard_origin") == ["a.png"]
+    assert not (tmp_path / "B/Kneeboard").exists() or noms(tmp_path / "B/Kneeboard") == []
+    assert noms(tmp_path / "B/Kneeboard_origin") == ["b1.png", "b2.png"]
+    assert noms(tmp_path / "C/Kneeboard") == ["04_AD_Day_c.png"]
+    assert not (tmp_path / "C/Kneeboard_origin").exists()
+
+
+# Une sauvegarde impossible sur un terrain ne touche pas ce terrain, mais les autres sont nettoyés
+def test_nettoyer_tout_un_terrain_en_echec(tmp_path, monkeypatch):
+    creer(tmp_path, "A/Kneeboard/a.png", "B/Kneeboard/b.png", "C/Kneeboard/c.png")
+    copie_reelle = metier.shutil.copy2
+
+    def copie(src, dest):
+        if os.path.basename(src) == "b.png":
+            raise OSError("disque plein")
+        return copie_reelle(src, dest)
+
+    monkeypatch.setattr(metier.shutil, "copy2", copie)
+    resultat = metier.nettoyer_tous_les_terrains(tmp_path, ["A", "B", "C"])
+    assert resultat.reussis == ["A/a.png", "C/c.png"]
+    assert list(resultat.echecs) == ["B"]
+    assert "disque plein" in resultat.echecs["B"]
+    assert noms(tmp_path / "B/Kneeboard") == ["b.png"]
+
+
+def test_restaurer_tous_les_terrains(tmp_path):
+    creer(tmp_path, "A/Kneeboard/04_AD_Day_a.png", "A/Kneeboard_origin/a.png",
+          "B/Kneeboard_origin/b.png", "B/Kneeboard/b.png", "C/Kneeboard/c.png")
+    resultat = metier.restaurer_tous_les_terrains(tmp_path, ["A", "B", "C"])
+    assert resultat.reussis == ["A/a.png"]
+    assert resultat.echecs == {}
+    assert noms(tmp_path / "A/Kneeboard") == ["04_AD_Day_a.png", "a.png"]
+
+
+def test_restaurer_tout_signale_les_echecs_avec_le_terrain(tmp_path, monkeypatch):
+    creer(tmp_path, "A/Kneeboard_origin/a.png", "B/Kneeboard_origin/b.png")
+
+    def copie(src, dest):
+        raise OSError("lecture seule")
+
+    monkeypatch.setattr(metier.shutil, "copy2", copie)
+    resultat = metier.restaurer_tous_les_terrains(tmp_path, ["A", "B"])
+    assert resultat.reussis == []
+    assert sorted(resultat.echecs) == ["A/a.png", "B/b.png"]

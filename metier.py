@@ -152,3 +152,81 @@ def dossier_dcs_depuis(dossier):
 # Un terrain est vide s'il n'a ni fichier à supprimer, ni fichier à restaurer
 def terrain_vide(base_dir, terrain):
     return not lister_fichiers_a_supprimer(base_dir, terrain) and not lister_fichiers_a_restaurer(base_dir, terrain)
+
+
+# Fiches des mods dans Kneeboard : conservées lors de la suppression
+def lister_fichiers_conserves(base_dir, terrain):
+    kneeboard_path = chemin_kneeboard(base_dir, terrain)
+    if not os.path.isdir(kneeboard_path):
+        return []
+    return sorted((f for f in os.listdir(kneeboard_path)
+                   if est_conservee(f) and os.path.isfile(os.path.join(kneeboard_path, f))), key=str.lower)
+
+
+# Statut d'un terrain, selon ses fiches de DCS
+NETTOYE = "nettoyé"           # aucune fiche de DCS présente, au moins une retirée
+D_ORIGINE = "d'origine"       # des fiches de DCS présentes, aucune retirée
+PARTIEL = "partiel"           # des fiches de DCS présentes, d'autres retirées
+RIEN_A_GERER = "rien à gérer" # aucune fiche de DCS, ni présente ni retirée
+STATUTS = (NETTOYE, D_ORIGINE, PARTIEL, RIEN_A_GERER)
+
+
+@dataclass
+class Compteurs:
+    presentes: int = 0  # fiches de DCS dans Kneeboard, à retirer
+    retirees: int = 0   # fiches sauvegardées dans Kneeboard_origin et absentes de Kneeboard
+    mods: int = 0       # fiches des mods, conservées dans Kneeboard
+
+    @property
+    def statut(self):
+        if self.presentes and self.retirees:
+            return PARTIEL
+        if self.presentes:
+            return D_ORIGINE
+        if self.retirees:
+            return NETTOYE
+        return RIEN_A_GERER
+
+
+def compter(base_dir, terrain):
+    return Compteurs(
+        presentes=len(lister_fichiers_a_supprimer(base_dir, terrain)),
+        retirees=len(lister_fichiers_a_restaurer(base_dir, terrain)),
+        mods=len(lister_fichiers_conserves(base_dir, terrain)),
+    )
+
+
+# Ajoute le résultat d'un terrain à celui de tous les terrains, les noms
+# devenant « terrain/fichier »
+def ajouter_resultat(total, resultat, terrain):
+    total.reussis.extend(f"{terrain}/{f}" for f in resultat.reussis)
+    total.echecs.update({f"{terrain}/{f}": e for f, e in resultat.echecs.items()})
+
+
+# Retire les fiches de DCS de tous les terrains, en conservant celles des mods.
+# Chaque terrain est traité comme par supprimer_fichiers : tout est sauvegardé avant
+# la moindre suppression. Si une sauvegarde échoue, ce terrain n'est pas touché et
+# l'erreur est notée sous son nom ; les autres terrains sont traités.
+def nettoyer_tous_les_terrains(base_dir, terrains):
+    total = Resultat()
+    for terrain in terrains:
+        fichiers = lister_fichiers_a_supprimer(base_dir, terrain)
+        if not fichiers:
+            continue
+        try:
+            resultat = supprimer_fichiers(fichiers, base_dir, terrain)
+        except SauvegardeErreur as e:
+            total.echecs[terrain] = f"{e} Aucun fichier de ce terrain n'a été supprimé."
+            continue
+        ajouter_resultat(total, resultat, terrain)
+    return total
+
+
+# Remet les fiches d'origine de tous les terrains
+def restaurer_tous_les_terrains(base_dir, terrains):
+    total = Resultat()
+    for terrain in terrains:
+        fichiers = lister_fichiers_a_restaurer(base_dir, terrain)
+        if fichiers:
+            ajouter_resultat(total, restaurer_fichiers(fichiers, base_dir, terrain), terrain)
+    return total
