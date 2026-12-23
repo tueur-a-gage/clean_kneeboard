@@ -34,8 +34,8 @@ DOSSIER_LOGOS = os.path.join(os.path.dirname(__file__), "logos")
 
 # Taille du cadre d'aperçu, et taille maximale de l'image, qui doit laisser
 # la place à la bordure et au titre du cadre
-TAILLE_CADRE_APERCU = (520, 650)
-TAILLE_MAX_APERCU = (500, 620)
+TAILLE_CADRE_APERCU = (520, 700)
+TAILLE_MAX_APERCU = (500, 670)
 # Cadre où tient chaque logo, quelle que soit sa forme
 TAILLE_LOGO = (112, 112)
 EXTENSIONS_IMAGES = (".png", ".jpg", ".jpeg")
@@ -47,6 +47,9 @@ LIBELLES = {NETTOYE: "Nettoyés", D_ORIGINE: "D'origine", PARTIEL: "Partiels", R
 TAILLE_ICONE = 18
 # Hauteur d'une ligne de la liste des terrains, pour que l'icône y tienne
 HAUTEUR_LIGNE = 26
+# Lignes visibles sans ascenseur : dans la liste des terrains, et dans celle des cartes des mods
+LIGNES_TERRAINS = 15
+LIGNES_MODS = 5
 
 
 # Numéro de version affiché en bas à droite
@@ -181,32 +184,52 @@ class Application:
         self.combo_themes.bind("<<ComboboxSelected>>", self.theme_choisi)
         tk.Label(frame_top, text="Thème :").pack(side=tk.RIGHT, padx=(0, 5))
 
-        # Trois colonnes : les terrains, les fiches du terrain choisi, l'aperçu
+        # Trois colonnes : les terrains et le logo, les fiches du terrain choisi, l'aperçu.
+        # Sous les fiches, les messages ; sous l'aperçu, le dossier de DCS et la version.
+        # Le bas du logo est au niveau de la version.
         frame_principal = tk.Frame(self.root)
         frame_principal.pack(padx=10, pady=10, fill=tk.BOTH, expand=True)
         frame_principal.grid_rowconfigure(0, weight=1)
         frame_principal.grid_columnconfigure(1, weight=1)
-        # Les listes ont une petite hauteur minimale et s'étirent : c'est l'aperçu qui fixe
+        # Les listes des cartes ont une hauteur minimale et s'étirent : c'est l'aperçu qui fixe
         # la hauteur de la fenêtre, la même pour tous les thèmes
-        self.creer_colonne_terrains(frame_principal)
+        colonne_gauche = tk.Frame(frame_principal)
+        colonne_gauche.grid(row=0, column=0, rowspan=2, sticky="ns", padx=(0, 10))
+        self.creer_colonne_terrains(colonne_gauche)
         self.creer_colonne_fiches(frame_principal)
 
         # Aperçu à droite : les cartes sont en portrait
-        frame_droite = tk.Frame(frame_principal)
-        frame_droite.grid(row=0, column=2, sticky="ns")
-        self.frame_apercu = tk.LabelFrame(frame_droite, text="Aperçu du fichier sélectionné")
+        self.frame_apercu = tk.LabelFrame(frame_principal, text="Aperçu du fichier sélectionné")
         self.frame_apercu.config(width=TAILLE_CADRE_APERCU[0], height=TAILLE_CADRE_APERCU[1])
-        self.frame_apercu.pack(side=tk.TOP)
+        self.frame_apercu.grid(row=0, column=2, sticky="n")
         # Le cadre garde sa taille quel que soit son contenu, placé avec pack
         self.frame_apercu.pack_propagate(False)
         self.label_apercu = tk.Label(self.frame_apercu, text="Aucun fichier sélectionné", anchor="center")
         self.label_apercu.place(relx=0.5, rely=0.5, anchor="center")
 
-        # Sous l'aperçu, en bas à droite, sur deux lignes : le dossier de DCS, puis le résultat
-        # de sa vérification et le bouton pour le changer. Un chemin long passe à la ligne,
-        # pour ne pas élargir la colonne.
-        frame_dossier = tk.Frame(frame_droite)
-        frame_dossier.pack(side=tk.BOTTOM, fill=tk.X, pady=(10, 0))
+        # En bas à gauche, sous les terrains : le logo de l'escadron du thème, ou de la 3rd Wing.
+        # Cadre de taille fixe : la fenêtre garde sa hauteur quel que soit le logo.
+        frame_logo = tk.Frame(colonne_gauche, width=TAILLE_LOGO[0], height=TAILLE_LOGO[1])
+        frame_logo.pack(side=tk.BOTTOM, anchor="w", pady=(10, 0))
+        frame_logo.pack_propagate(False)
+        self.label_logo = tk.Label(frame_logo)
+        self.label_logo.pack(expand=True)
+        self.logo_img = None
+        self.logo_affiche = None
+
+        # Au milieu, sous les cartes : les messages
+        self.label_message = tk.Label(frame_principal, text="", fg="green", anchor="w", justify="left")
+        self.label_message.grid(row=1, column=1, sticky="ew", padx=(0, 10), pady=(10, 0))
+
+        # En bas à droite, sous l'aperçu : sur deux lignes, le dossier de DCS,
+        # puis le résultat de sa vérification et le bouton pour le changer ; en dessous, la version.
+        # Un chemin long passe à la ligne, pour ne pas élargir la colonne.
+        frame_bas_droite = tk.Frame(frame_principal)
+        frame_bas_droite.grid(row=1, column=2, sticky="sew", pady=(10, 0))
+        self.label_version = tk.Label(frame_bas_droite, text=texte_version(), anchor="e")
+        self.label_version.pack(side=tk.BOTTOM, anchor="e")
+        frame_dossier = tk.Frame(frame_bas_droite)
+        frame_dossier.pack(side=tk.BOTTOM, fill=tk.X, pady=(0, 5))
         ligne_dossier = tk.Frame(frame_dossier)
         ligne_dossier.pack(fill=tk.X)
         tk.Label(ligne_dossier, text="Dossier DCS :").pack(side=tk.LEFT, anchor="n")
@@ -221,36 +244,20 @@ class Application:
         self.label_etat_dossier.pack(side=tk.LEFT, fill=tk.X, expand=True)
         self.dossier_valide = False
 
-        # En bas : le logo de l'escadron du thème, ou de la 3rd Wing, les messages,
-        # et le numéro de version à droite
-        frame_bas = tk.Frame(self.root)
-        frame_bas.pack(fill=tk.X, padx=10, pady=(0, 10))
-        # Cadre de taille fixe : la fenêtre garde sa hauteur quel que soit le logo
-        frame_logo = tk.Frame(frame_bas, width=TAILLE_LOGO[0], height=TAILLE_LOGO[1])
-        frame_logo.pack(side=tk.LEFT)
-        frame_logo.pack_propagate(False)
-        self.label_logo = tk.Label(frame_logo)
-        self.label_logo.pack(expand=True)
-        self.logo_img = None
-        self.logo_affiche = None
-        self.label_version = tk.Label(frame_bas, text=texte_version(), anchor="e")
-        self.label_version.pack(side=tk.RIGHT, anchor="s")
-        self.label_message = tk.Label(frame_bas, text="", fg="green", anchor="w", justify="left")
-        self.label_message.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(10, 0))
-
     # Colonne de gauche : les terrains avec leur statut, les totaux, et les actions
     # sur tous les terrains
     def creer_colonne_terrains(self, parent):
         frame = tk.LabelFrame(parent, text="Terrains")
-        frame.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
+        frame.pack(side=tk.TOP, fill=tk.X)
 
+        # Liste de LIGNES_TERRAINS lignes, sans s'étirer : le logo remonte sous la colonne
         frame_arbre = tk.Frame(frame)
-        frame_arbre.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+        frame_arbre.pack(fill=tk.X, padx=5, pady=5)
         scrollbar = tk.Scrollbar(frame_arbre)
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         self.arbre_terrains = ttk.Treeview(frame_arbre, columns=("presentes", "retirees", "mods"),
-                                           selectmode="browse", height=5, yscrollcommand=scrollbar.set)
-        self.arbre_terrains.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+                                           selectmode="browse", height=LIGNES_TERRAINS, yscrollcommand=scrollbar.set)
+        self.arbre_terrains.pack(side=tk.LEFT, fill=tk.X, expand=True)
         scrollbar.config(command=self.arbre_terrains.yview)
         self.arbre_terrains.heading("#0", text="Terrain", anchor="w")
         self.arbre_terrains.column("#0", width=170, stretch=True)
@@ -324,15 +331,16 @@ class Application:
         # En bas, les cartes des mods installées dans Kneeboard : conservées, aucune action
         self.label_mods = tk.Label(self.frame_fiches, text="", anchor="w")
         self.label_mods.pack(fill=tk.X, padx=5, pady=(10, 0))
-        self.listbox_mods = self.creer_liste(self.frame_fiches)
+        self.listbox_mods = self.creer_liste(self.frame_fiches, LIGNES_MODS, etirer=False)
         self.listbox_mods.bind("<<ListboxSelect>>", self.on_selection_mod)
 
-    def creer_liste(self, parent):
+    # Liste avec son ascenseur. Une liste étirée prend la hauteur libre de la colonne.
+    def creer_liste(self, parent, lignes=5, etirer=True):
         cadre = tk.Frame(parent)
-        cadre.pack(fill=tk.BOTH, expand=True, padx=5, pady=(0, 5))
+        cadre.pack(fill=tk.BOTH, expand=etirer, padx=5, pady=(0, 5))
         scrollbar = tk.Scrollbar(cadre)
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
-        liste = tk.Listbox(cadre, width=52, height=5, selectmode=tk.EXTENDED, exportselection=False,
+        liste = tk.Listbox(cadre, width=52, height=lignes, selectmode=tk.EXTENDED, exportselection=False,
                            yscrollcommand=scrollbar.set)
         liste.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scrollbar.config(command=liste.yview)
