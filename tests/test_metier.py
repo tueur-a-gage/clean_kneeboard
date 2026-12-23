@@ -298,3 +298,67 @@ def test_restaurer_tout_signale_les_echecs_avec_le_terrain(tmp_path, monkeypatch
     resultat = metier.restaurer_tous_les_terrains(tmp_path, ["A", "B"])
     assert resultat.reussis == []
     assert sorted(resultat.echecs) == ["A/a.png", "B/b.png"]
+
+
+# Restaurer déplace la carte : sa sauvegarde est retirée de Kneeboard_origin,
+# et le dossier est supprimé une fois vide
+def test_restaurer_retire_la_sauvegarde_et_le_dossier_vide(tmp_path, kneeboard, origin):
+    supprimer_tout(tmp_path)
+    resultat = metier.restaurer_fichiers(["a.png"], tmp_path, TERRAIN)
+    assert resultat.reussis == ["a.png"] and resultat.echecs == {}
+    assert noms(origin) == ["b.png"]
+    assert (kneeboard / "a.png").read_text() == "contenu a.png"
+    metier.restaurer_fichiers(["b.png"], tmp_path, TERRAIN)
+    assert not origin.exists()
+    assert noms(kneeboard) == ["04_AD_Day_base.png", "a.png", "b.png"]
+
+
+def test_dossier_de_sauvegarde_non_vide_conserve(tmp_path, origin):
+    creer(tmp_path, f"{TERRAIN}/Kneeboard_origin/a.png", f"{TERRAIN}/Kneeboard_origin/notes/n.txt")
+    metier.restaurer_fichiers(["a.png"], tmp_path, TERRAIN)
+    assert noms(origin) == ["notes"]
+
+
+# Une copie qui échoue ne touche pas à la sauvegarde
+def test_copie_echouee_garde_la_sauvegarde(tmp_path, monkeypatch):
+    creer(tmp_path, f"{TERRAIN}/Kneeboard_origin/a.png")
+    monkeypatch.setattr(metier.shutil, "copy2", lambda src, dest: (_ for _ in ()).throw(OSError("disque plein")))
+    resultat = metier.restaurer_fichiers(["a.png"], tmp_path, TERRAIN)
+    assert resultat.reussis == [] and "disque plein" in resultat.echecs["a.png"]
+    assert (tmp_path / TERRAIN / "Kneeboard_origin" / "a.png").read_text() == f"contenu {TERRAIN}/Kneeboard_origin/a.png"
+
+
+# Une copie différente de la sauvegarde ne la fait pas supprimer
+def test_copie_differente_garde_la_sauvegarde(tmp_path, monkeypatch):
+    creer(tmp_path, f"{TERRAIN}/Kneeboard_origin/a.png")
+    monkeypatch.setattr(metier.filecmp, "cmp", lambda *args, **kwargs: False)
+    resultat = metier.restaurer_fichiers(["a.png"], tmp_path, TERRAIN)
+    assert resultat.reussis == ["a.png"]
+    assert "sauvegarde est conservée" in resultat.echecs["a.png"]
+    assert noms(tmp_path / TERRAIN / "Kneeboard_origin") == ["a.png"]
+
+
+# La sauvegarde ne peut pas être supprimée : la carte reste restaurée, l'échec est signalé
+def test_sauvegarde_impossible_a_supprimer(tmp_path, monkeypatch):
+    creer(tmp_path, f"{TERRAIN}/Kneeboard_origin/a.png")
+    supprimer = metier.os.remove
+
+    def remove(chemin):
+        if "Kneeboard_origin" in str(chemin):
+            raise OSError("accès refusé")
+        supprimer(chemin)
+
+    monkeypatch.setattr(metier.os, "remove", remove)
+    resultat = metier.restaurer_fichiers(["a.png"], tmp_path, TERRAIN)
+    assert resultat.reussis == ["a.png"]
+    assert "accès refusé" in resultat.echecs["a.png"]
+    assert noms(tmp_path / TERRAIN / "Kneeboard") == ["a.png"]
+    assert noms(tmp_path / TERRAIN / "Kneeboard_origin") == ["a.png"]
+
+
+def test_restaurer_tous_les_terrains_fait_le_menage(tmp_path):
+    creer(tmp_path, "A/Kneeboard_origin/a.png", "B/Kneeboard_origin/b.png", "B/Kneeboard/04_AD_Day_b.png")
+    metier.restaurer_tous_les_terrains(tmp_path, ["A", "B"])
+    assert not (tmp_path / "A/Kneeboard_origin").exists()
+    assert not (tmp_path / "B/Kneeboard_origin").exists()
+    assert noms(tmp_path / "B/Kneeboard") == ["04_AD_Day_b.png", "b.png"]
