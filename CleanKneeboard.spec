@@ -4,7 +4,7 @@
 
 a = Analysis(
     ["affichage.py"],
-    datas=[("logos", "logos"), ("dcs_icon.ico", ".")],
+    datas=[("logos", "logos"), ("icone.ico", ".")],
 )
 pyz = PYZ(a.pure)
 
@@ -17,5 +17,5 @@ exe = EXE(
     name="CleanKneeboard",
     console=False,
     version="version.txt",
-    icon=["dcs_icon.ico"],
+    icon=["icone.ico"],
 )

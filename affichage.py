@@ -203,7 +203,7 @@ class Application:
         self.masquer_terrains_vides_var = tk.BooleanVar(value=True)
 
         try:
-            icon_path = os.path.join(os.path.dirname(__file__), "dcs_icon.ico")
+            icon_path = os.path.join(os.path.dirname(__file__), "icone.ico")
             self.root.iconbitmap(icon_path)
         except Exception as e:
             print(f"Erreur chargement icône : {e}")

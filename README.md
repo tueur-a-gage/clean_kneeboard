@@ -163,4 +163,4 @@ build.bat
 
 L'exe est généré dans `dist\CleanKneeboard.exe`. Sous PowerShell, l'activation se fait avec `.venv\Scripts\Activate.ps1`, après avoir autorisé les scripts une fois avec `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser`.
 
-`extract_icon.py` régénère `dcs_icon.ico` à partir de `DCS.exe`. Il ne fonctionne que sous Windows.
+`python scripts/icone.py` régénère `icone.ico`, l'icône de l'exe et de la fenêtre, à partir du logo de la 3rd Wing.
