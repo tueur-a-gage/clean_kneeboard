@@ -8,7 +8,9 @@ Un mod manager peut ajouter dans DCS des kneeboards qui remplacent ceux des terr
 
 Lancer `CleanKneeboard.exe`, téléchargé depuis la page [Releases](../../releases) du dépôt.
 
-Le dossier des terrains est par défaut `S:\DCS World\Mods\terrains`. S'il n'existe pas, l'application demande de le choisir. Il se change ensuite avec **Changer de dossier…**. On peut aussi choisir le dossier d'installation de DCS : son sous-dossier `Mods\terrains` est alors utilisé. Le choix est mémorisé dans `%APPDATA%\CleanKneeboard\config.json`.
+On indique le dossier d'installation de DCS, par défaut `S:\DCS World` : l'application y trouve les terrains, dans `Mods\terrains`. S'il n'existe pas, elle demande de le choisir. Il se change ensuite avec **Changer de dossier…**. À côté du chemin, l'application indique le nombre de terrains trouvés, ou que le dossier n'est pas une installation de DCS. Le choix est mémorisé dans `%APPDATA%\CleanKneeboard\config.json` ; un dossier `Mods\terrains` mémorisé par les versions 1.x est converti en dossier de DCS.
+
+Le numéro de version s'affiche en bas à droite de la fenêtre.
 
 Pour le terrain sélectionné :
 
@@ -34,7 +36,7 @@ La liste **Thème**, en haut à droite, change les couleurs de la fenêtre et le
 | 389th | F-15E | bleu et jaune | Dark, Light |
 | VF-31 | F-14 | orange et noir | Dark, Light |
 
-Le choix est mémorisé dans `config.json`, avec le dossier des terrains.
+Le choix est mémorisé dans `config.json`, avec le dossier de DCS.
 
 ### Ajouter un escadron
 
@@ -80,7 +82,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-L'action reporte le numéro dans les propriétés de l'exe et publie une release contenant `CleanKneeboard.exe`.
+L'action reporte le numéro dans les propriétés de l'exe et dans `version.py`, affiché en bas à droite de la fenêtre, puis publie une release contenant `CleanKneeboard.exe`.
 
 Pour copier l'exe d'une release dans le dossier Windows, lancer depuis WSL :
 

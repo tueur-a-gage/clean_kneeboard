@@ -1,5 +1,6 @@
 import filecmp
 import os
+import re
 import shutil
 from dataclasses import dataclass, field
 
@@ -135,10 +136,18 @@ def lister_terrains(base_dir):
         return []
     return sorted((d for d in os.listdir(base_dir) if os.path.isdir(os.path.join(base_dir, d))), key=str.lower)
 
-# Si l'utilisateur choisit le dossier d'installation de DCS, utiliser son sous-dossier Mods\terrains
-def trouver_dossier_terrains(dossier):
-    sous_dossier = os.path.join(dossier, "Mods", "terrains")
-    return sous_dossier if os.path.isdir(sous_dossier) else dossier
+# Les terrains sont dans le sous-dossier Mods\terrains du dossier d'installation de DCS
+SOUS_DOSSIER_TERRAINS = ("Mods", "terrains")
+
+
+def dossier_terrains(dossier_dcs):
+    return os.path.join(dossier_dcs, *SOUS_DOSSIER_TERRAINS)
+
+
+# Dossier d'installation de DCS à partir d'un dossier choisi ou mémorisé : remonte de
+# Mods\terrains ou de Mods au dossier de DCS. Accepte les séparateurs de Windows et de Linux.
+def dossier_dcs_depuis(dossier):
+    return re.sub(r"[\\/]+Mods([\\/]+terrains)?[\\/]*$", "", dossier, flags=re.IGNORECASE) or dossier
 
 # Un terrain est vide s'il n'a ni fichier à supprimer, ni fichier à restaurer
 def terrain_vide(base_dir, terrain):
