@@ -494,7 +494,8 @@ class Application:
             messagebox.showerror("Cartes des mods à définir",
                                  f"{erreur_config}\n\n"
                                  "Sans leur préfixe, les cartes des mods sont retirées comme celles de DCS : ne "
-                                 "nettoyez pas les terrains avant d'avoir complété ce fichier et relancé l'application.\n\n"
+                                 "nettoyez pas les terrains avant d'avoir complété ce fichier et relancé "
+                                 "l'application.\n\n"
                                  f"{chemin_config()}\n\n"
                                  "Exemple, pour le mod de Minsk :\n"
                                  '{\n  "prefixes_conserves": ["04_AD_Day"]\n}',
