@@ -896,3 +896,12 @@ def test_aligner_le_theme_pendant_la_fermeture(creer_app):
     app = creer_app("A/Kneeboard/a.png", terrains=("A",))
     app.frame_top.destroy()
     app.aligner_theme()
+
+
+# Les sauvegardes périmées supprimées par une restauration sont annoncées (#36)
+def test_message_des_sauvegardes_perimees(creer_app, terrains):
+    app = creer_app("A/Kneeboard/a.png", "A/Kneeboard_origin/a.png", "A/Kneeboard_origin/b.png", terrains=("A",))
+    app.restaurer_tous_les_fichiers()
+    assert app.label_message.cget("text") == "1 fichier(s) restauré(s). 1 sauvegarde(s) périmée(s) supprimée(s)."
+    assert (terrains / "A/Kneeboard/a.png").read_text() == "A/Kneeboard/a.png"
+    assert not (terrains / "A/Kneeboard_origin").exists()
