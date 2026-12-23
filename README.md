@@ -61,6 +61,20 @@ Le choix est mémorisé dans `config.json`, avec le dossier de DCS.
 2. Dans `themes.py`, définir sa palette sombre et/ou claire, sur le modèle de `VFA_103_DARK`, puis l'ajouter à `ESCADRONS`. Ses thèmes s'appellent « <nom> Dark » et « <nom> Light ».
 3. Lancer `python -m pytest` : les tests vérifient que le logo existe, que la palette est complète et que chaque texte a un contraste d'au moins 4.5:1 avec son fond.
 
+## Vérifier l'exe téléchargé
+
+L'exe n'est pas signé : Windows peut afficher un avertissement au premier lancement. Chaque release donne son empreinte SHA-256, dans ses notes et dans le fichier `CleanKneeboard.exe.sha256`. Pour vérifier qu'un exe est bien celui de la release, par exemple s'il a été transmis par quelqu'un d'autre, ouvrir PowerShell dans son dossier et comparer le résultat à l'empreinte :
+
+```powershell
+Get-FileHash .\CleanKneeboard.exe
+```
+
+Majuscules et minuscules ne comptent pas. Si l'empreinte diffère, ne pas lancer l'exe et le télécharger à nouveau depuis la page [Releases](../../releases).
+
+L'exe est généré par GitHub Actions à partir du code de ce dépôt, jamais sur un PC. Avant chaque publication, les tests et une analyse du code sont lancés. Les vulnérabilités connues des dépendances sont recherchées à chaque modification et chaque semaine.
+
+On peut aussi soumettre l'exe à un service comme [VirusTotal](https://www.virustotal.com). Une ou deux alertes isolées sont fréquentes avec les programmes générés par PyInstaller ; en cas de doute, ouvrir une issue.
+
 ## Le dossier `Kneeboard_origin`
 
 Chaque terrain a un dossier `Kneeboard`, que DCS lit, et un dossier `Kneeboard_origin`, créé par l'application à côté du premier. Avant d'être supprimée de `Kneeboard`, une fiche est copiée dans `Kneeboard_origin`, et la copie est vérifiée identique. C'est la seule copie des fiches d'origine de DCS : il ne faut pas supprimer ce dossier.

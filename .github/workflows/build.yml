@@ -9,6 +9,8 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Les actions sont fixées par l'empreinte de leur commit : contrairement à un numéro de
+# version, elle ne peut pas être déplacée vers un autre code. Dependabot les met à jour.
 permissions:
   contents: read
 
@@ -16,8 +18,9 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           # Tout l'historique, pour savoir si le commit d'un tag est sur main
           fetch-depth: 0
 
@@ -30,11 +33,10 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
+          # Pas de cache : l'exe publié est généré avec des dépendances téléchargées à neuf
           python-version: "3.13"
-          cache: pip
-          cache-dependency-path: requirements*.txt
 
       - name: Installer les dépendances
         run: pip install -r requirements-dev.txt
@@ -48,15 +50,24 @@ jobs:
 
       - name: Numéro de version
         if: startsWith(github.ref, 'refs/tags/v')
-        run: python scripts/version.py "${{ github.ref_name }}"
+        shell: bash
+        run: python scripts/version.py "$GITHUB_REF_NAME"
 
       - name: Générer l'exe
         run: pyinstaller --clean --noconfirm CleanKneeboard.spec
 
-      - uses: actions/upload-artifact@v7
+      - name: Empreinte de l'exe
+        shell: bash
+        run: |
+          cd dist
+          sha256sum CleanKneeboard.exe | tee CleanKneeboard.exe.sha256
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: CleanKneeboard
-          path: dist/CleanKneeboard.exe
+          path: |
+            dist/CleanKneeboard.exe
+            dist/CleanKneeboard.exe.sha256
           if-no-files-found: error
 
   release:
@@ -66,13 +77,19 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: CleanKneeboard
 
       - name: Publier la release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >
-          gh release create "${{ github.ref_name }}" CleanKneeboard.exe
-          --repo "${{ github.repository }}" --title "${{ github.ref_name }}" --generate-notes
+        # L'exe reçu est comparé à l'empreinte calculée juste après sa génération.
+        # L'empreinte est aussi écrite dans les notes, avant la liste des changements.
+        run: |
+          sha256sum --check CleanKneeboard.exe.sha256
+          empreinte=$(cut -d ' ' -f 1 CleanKneeboard.exe.sha256)
+          printf '**Empreinte SHA-256 de `CleanKneeboard.exe`** : `%s`\n\nExe généré par GitHub Actions à partir du commit %s.\n' \
+            "$empreinte" "$GITHUB_SHA" > notes.md
+          gh release create "$GITHUB_REF_NAME" CleanKneeboard.exe CleanKneeboard.exe.sha256 \
+            --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes-file notes.md --generate-notes

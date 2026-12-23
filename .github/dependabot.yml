@@ -1,0 +1,26 @@
+# Propose chaque mois les mises à jour des dépendances et des actions GitHub
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+    # Laisser le temps de repérer une version piégée avant de la proposer
+    cooldown:
+      default-days: 7
+    labels: ["enhancement", "priorité: basse", "build"]
+    groups:
+      python:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    # Laisser le temps de repérer une version piégée avant de la proposer
+    cooldown:
+      default-days: 7
+    labels: ["enhancement", "priorité: basse", "build"]
+    groups:
+      actions:
+        patterns: ["*"]
