@@ -6,6 +6,10 @@ Les numéros de version suivent `vX.Y.Z` : Z pour une correction, Y pour une nou
 
 ## Non publié
 
+Rien pour l'instant.
+
+## [v1.4.1](https://github.com/tueur-a-gage/clean_kneeboard/releases/tag/v1.4.1) — 23 décembre 2026
+
 ### Nouveautés
 
 - L'icône de l'application est le logo de la 3rd Wing, à la place de celui de DCS World. (PR [#57](https://github.com/tueur-a-gage/clean_kneeboard/pull/57))
