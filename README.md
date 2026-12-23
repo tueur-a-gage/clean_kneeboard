@@ -22,7 +22,17 @@ Pour le terrain sélectionné :
 La liste **Thème**, en haut à droite, change les couleurs de la fenêtre et le logo affiché en bas à gauche :
 
 - **Windows Light** (couleurs du système, thème par défaut) et **Windows Dark**, avec le logo de la 3rd Wing ;
-- **VFA-103 Dark** et **VFA-103 Light**, aux couleurs noir et jaune du VFA-103, escadron de F/A-18C de la 3rd Wing, avec son logo.
+- un thème par escadron de la 3rd Wing, à ses couleurs et avec son logo :
+
+| Escadron | Avion | Couleurs | Thèmes |
+|---|---|---|---|
+| VFA-103 | F/A-18C | noir et jaune | Dark, Light |
+| GCM (13F et 433) | F/A-18C et Mirage 2000C | bleu, blanc, rouge | Dark, Light |
+| 1vSQN | F-16C | jaune et rouge | Dark, Light |
+| 4th MEG | AV-8B | rouge et gris | Dark, Light |
+| 75th vFS | A-10C | rouge et noir | Dark, Light |
+| 389th | F-15E | bleu et jaune | Dark, Light |
+| VF-31 | F-14 | orange et noir | Dark, Light |
 
 Le choix est mémorisé dans `config.json`, avec le dossier des terrains.
 

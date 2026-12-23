@@ -45,6 +45,175 @@ VFA_103_LIGHT = {
     "erreur": "#b3261e",
 }
 
+# Palettes GCM : bleu #000099, blanc et rouge #c80000 du logo
+GCM_DARK = {
+    "fond": "#0b1030",
+    "surface": "#151b47",
+    "texte": "#f5f5f5",
+    "titre": "#ffffff",
+    "bouton": "#c80000",
+    "texte_bouton": "#ffffff",
+    "bouton_actif": "#a00000",
+    "selection": "#3d5afe",
+    "texte_selection": "#ffffff",
+    "succes": "#6ccb5f",
+    "erreur": "#ff8a8a",
+}
+GCM_LIGHT = {
+    "fond": "#f7f8fc",
+    "surface": "#ffffff",
+    "texte": "#000000",
+    "titre": "#000099",
+    "bouton": "#000099",
+    "texte_bouton": "#ffffff",
+    "bouton_actif": "#00006b",
+    "selection": "#c80000",
+    "texte_selection": "#ffffff",
+    "succes": "#1b6b2a",
+    "erreur": "#c80000",
+}
+
+# Palettes 1vSQN : jaune #ecdc2a et rouge #fa000f du logo ; le Dark prend le vert sombre
+# du chardon, et des boutons rouges, pour ne pas ressembler au VFA-103 Dark
+SQN_1_DARK = {
+    "fond": "#151d12",
+    "surface": "#1f2a1b",
+    "texte": "#f5f5f0",
+    "titre": "#ecdc2a",
+    "bouton": "#d0000c",
+    "texte_bouton": "#ffffff",
+    "bouton_actif": "#a8000a",
+    "selection": "#ecdc2a",
+    "texte_selection": "#000000",
+    "succes": "#ecdc2a",
+    "erreur": "#ff8a7a",
+}
+SQN_1_LIGHT = {
+    "fond": "#fbfbf3",
+    "surface": "#ffffff",
+    "texte": "#000000",
+    "titre": "#b0000a",
+    "bouton": "#b0000a",
+    "texte_bouton": "#ffffff",
+    "bouton_actif": "#8a0008",
+    "selection": "#ecdc2a",
+    "texte_selection": "#000000",
+    "succes": "#3d6b12",
+    "erreur": "#b0000a",
+}
+
+# Palettes 4th MEG : rouge #ed1c24 et gris #353744 du logo
+MEG_4_DARK = {
+    "fond": "#24252e",
+    "surface": "#353744",
+    "texte": "#f2f2f2",
+    "titre": "#ff6b70",
+    "bouton": "#ed1c24",
+    "texte_bouton": "#000000",
+    "bouton_actif": "#ff4a50",
+    "selection": "#ed1c24",
+    "texte_selection": "#000000",
+    "succes": "#7ccf6a",
+    "erreur": "#ffa3a6",
+}
+MEG_4_LIGHT = {
+    "fond": "#f4f4f6",
+    "surface": "#ffffff",
+    "texte": "#000000",
+    "titre": "#353744",
+    "bouton": "#353744",
+    "texte_bouton": "#ffffff",
+    "bouton_actif": "#4a4d5e",
+    "selection": "#c4161d",
+    "texte_selection": "#ffffff",
+    "succes": "#2f6b1a",
+    "erreur": "#b3261e",
+}
+
+# Palettes 75th vFS : rouge #fe0000 et noir du logo
+FS_75_DARK = {
+    "fond": "#0f1013",
+    "surface": "#1c1d22",
+    "texte": "#f5f5f5",
+    "titre": "#ff3b3b",
+    "bouton": "#fe0000",
+    "texte_bouton": "#000000",
+    "bouton_actif": "#ff4040",
+    "selection": "#fe0000",
+    "texte_selection": "#000000",
+    "succes": "#6ccb5f",
+    "erreur": "#ffa3a3",
+}
+FS_75_LIGHT = {
+    "fond": "#fafafa",
+    "surface": "#ffffff",
+    "texte": "#000000",
+    "titre": "#c30101",
+    "bouton": "#0f1013",
+    "texte_bouton": "#ffffff",
+    "bouton_actif": "#2a2b30",
+    "selection": "#c30101",
+    "texte_selection": "#ffffff",
+    "succes": "#3d6b12",
+    "erreur": "#c30101",
+}
+
+# Palettes 389th : bleu #01209f et jaune #f3c913 du logo
+FS_389_DARK = {
+    "fond": "#0a1238",
+    "surface": "#101b4d",
+    "texte": "#f5f5f5",
+    "titre": "#f3c913",
+    "bouton": "#f3c913",
+    "texte_bouton": "#01209f",
+    "bouton_actif": "#d9b30f",
+    "selection": "#f3c913",
+    "texte_selection": "#01209f",
+    "succes": "#f3c913",
+    "erreur": "#ff8a8a",
+}
+FS_389_LIGHT = {
+    "fond": "#f6f7fc",
+    "surface": "#ffffff",
+    "texte": "#000000",
+    "titre": "#01209f",
+    "bouton": "#01209f",
+    "texte_bouton": "#f3c913",
+    "bouton_actif": "#011870",
+    "selection": "#f3c913",
+    "texte_selection": "#01209f",
+    "succes": "#3d6b12",
+    "erreur": "#c51e3a",
+}
+
+# Palettes VF-31 : orange #fea034 et noir du logo
+VF_31_DARK = {
+    "fond": "#121212",
+    "surface": "#1e1e1e",
+    "texte": "#fbfbfb",
+    "titre": "#fea034",
+    "bouton": "#fea034",
+    "texte_bouton": "#000000",
+    "bouton_actif": "#d9862a",
+    "selection": "#fea034",
+    "texte_selection": "#000000",
+    "succes": "#6ccb5f",
+    "erreur": "#ff6b5b",
+}
+VF_31_LIGHT = {
+    "fond": "#fdf8f1",
+    "surface": "#ffffff",
+    "texte": "#000000",
+    "titre": "#000000",
+    "bouton": "#000000",
+    "texte_bouton": "#fea034",
+    "bouton_actif": "#2e200e",
+    "selection": "#fea034",
+    "texte_selection": "#000000",
+    "succes": "#3d6b12",
+    "erreur": "#b3261e",
+}
+
 # Palette Windows Dark : couleurs du mode sombre de Windows 11
 WINDOWS_DARK = {
     "fond": "#202020",
@@ -82,6 +251,12 @@ class Theme:
 # « <nom> Dark » et « <nom> Light ».
 ESCADRONS = (
     Escadron("VFA-103", "F/A-18C", "VFA-103.png", dark=VFA_103_DARK, light=VFA_103_LIGHT),
+    Escadron("GCM", "F/A-18C et Mirage 2000C (13F et 433)", "GCM.png", dark=GCM_DARK, light=GCM_LIGHT),
+    Escadron("1vSQN", "F-16C", "1vSQN.png", dark=SQN_1_DARK, light=SQN_1_LIGHT),
+    Escadron("4th MEG", "AV-8B", "4thMEG.png", dark=MEG_4_DARK, light=MEG_4_LIGHT),
+    Escadron("75th vFS", "A-10C", "75THvFS.png", dark=FS_75_DARK, light=FS_75_LIGHT),
+    Escadron("389th", "F-15E", "389th.png", dark=FS_389_DARK, light=FS_389_LIGHT),
+    Escadron("VF-31", "F-14", "VF-31.png", dark=VF_31_DARK, light=VF_31_LIGHT),
 )
 
 LOGO_3RD_WING = "3rd-Wing.png"
