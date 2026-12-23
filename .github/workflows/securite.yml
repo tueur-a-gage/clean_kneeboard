@@ -1,7 +1,8 @@
 name: Sécurité
 
-# Cherche les vulnérabilités connues dans les dépendances : à chaque pull request, sur main,
-# et chaque lundi, car une faille peut être découverte sans que le code change.
+# Cherche les vulnérabilités connues dans les dépendances (pip-audit) et les failles dans le
+# code et les workflows (CodeQL) : à chaque pull request, sur main, et chaque lundi, car une
+# faille peut être découverte sans que le code change.
 on:
   push:
     branches: [main]
@@ -34,3 +35,27 @@ jobs:
         # CVE-2026-137940 : plantage dans ImageMath de Pillow, que l'application n'utilise pas.
         # Pas encore de version corrigée ; exception à retirer avec l'issue #54.
         run: pip-audit -r requirements-dev.txt --ignore-vuln CVE-2026-137940
+
+  codeql:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Publier les alertes dans l'onglet Security du dépôt
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        langage: [python, actions]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.langage }}
+          build-mode: none
+
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: "/language:${{ matrix.langage }}"
