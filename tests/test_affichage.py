@@ -944,3 +944,12 @@ def test_verifications_a_l_ouverture(root, dcs, terrains, tmp_path, monkeypatch,
     monkeypatch.setattr(app, "demander_dossier", lambda: appels.append("dossier"))
     app.verifier_a_l_ouverture(erreur)
     assert appels == attendu
+
+
+# Le message indique le fichier à compléter et ce qu'il faut y écrire
+def test_message_sans_mod_defini(creer_app, monkeypatch):
+    messages = []
+    monkeypatch.setattr(affichage.messagebox, "showerror", lambda titre, texte, **options: messages.append(texte))
+    creer_app("A/Kneeboard/a.png", terrains=("A",)).verifier_a_l_ouverture("Aucun mod")
+    assert affichage.chemin_config() in messages[0]
+    assert '"prefixes_conserves": ["04_AD_Day"]' in messages[0]

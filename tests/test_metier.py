@@ -205,8 +205,8 @@ def test_seules_les_fiches_conservees_restent(tmp_path, kneeboard):
     assert metier.lister_fichiers_a_supprimer(str(tmp_path), TERRAIN) == ["04_AD_Night_x.png", "a.png", "b.png"]
 
 
-def test_plusieurs_prefixes_conserves(tmp_path, kneeboard, monkeypatch):
-    monkeypatch.setattr(metier, "PREFIXES_CONSERVES", ("04_AD_Day", "MOD2_"))
+def test_plusieurs_prefixes_conserves(tmp_path, kneeboard):
+    metier.definir_prefixes_conserves(["04_AD_Day", "MOD2_"])
     (kneeboard / "MOD2_carte.png").write_text("mod 2")
     assert metier.lister_fichiers_a_supprimer(str(tmp_path), TERRAIN) == ["a.png", "b.png"]
 
@@ -535,10 +535,15 @@ def test_dossier_du_meme_nom_que_la_carte_annule_la_suppression(tmp_path, kneebo
     assert noms(kneeboard) == ["04_AD_Day_base.png", "a.png", "b.png"]
 
 
-# Les préfixes de config.json s'ajoutent à ceux de l'application (#39)
-def test_prefixes_ajoutes(tmp_path, kneeboard, origin, monkeypatch):
-    monkeypatch.setattr(metier, "prefixes_ajoutes", ())  # rétabli à la fin du test
-    metier.definir_prefixes_ajoutes(["MOD_", ""])
+# Aucun préfixe n'est écrit dans le code : sans configuration, rien n'est conservé (#39)
+@pytest.mark.parametrize("prefixes", [[], [""]])
+def test_sans_prefixe_aucune_fiche_conservee(prefixes):
+    metier.definir_prefixes_conserves(prefixes)
+    assert not metier.est_conservee("04_AD_Day_base.png")
+
+
+def test_nettoyer_conserve_les_mods_definis(tmp_path, kneeboard, origin):
+    metier.definir_prefixes_conserves(["04_AD_Day", "MOD_", ""])
     (kneeboard / "mod_carte.png").write_text("carte d'un mod")
     assert metier.lister_fichiers_conserves(tmp_path, TERRAIN) == ["04_AD_Day_base.png", "mod_carte.png"]
     metier.nettoyer_tous_les_terrains(tmp_path, [TERRAIN])

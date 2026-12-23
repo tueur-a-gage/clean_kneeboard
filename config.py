@@ -97,20 +97,22 @@ def enregistrer_dossier(dossier):
     enregistrer_config("dossier_dcs", dossier)
 
 
-# Clé de config.json : préfixes des cartes à conserver, en plus de ceux de l'application
+# Clé de config.json : préfixes des cartes des mods, à conserver
 CLE_PREFIXES = "prefixes_conserves"
 
 
-# Renvoie les préfixes ajoutés par l'utilisateur, et le problème à lui signaler (vide si
-# tout va bien). Le fichier est modifié à la main : un préfixe ignoré sans rien dire ferait
-# retirer les cartes d'un mod.
+# Renvoie les préfixes saisis par l'utilisateur, et le problème à lui signaler (vide si
+# tout va bien). Le fichier est modifié à la main : un préfixe absent ou ignoré sans rien
+# dire ferait retirer les cartes d'un mod.
 def charger_prefixes():
     contenu, erreur = lire_config()
     if erreur:
         return [], f"Le fichier est illisible : {erreur}"
     prefixes = contenu.get(CLE_PREFIXES, [])
+    if prefixes == []:
+        return [], "Aucun mod n'est défini dans le fichier de configuration."
     if not isinstance(prefixes, list):
-        return [], f"« {CLE_PREFIXES} » doit être une liste entre crochets, par exemple [\"MOD_\"]."
+        return [], f"« {CLE_PREFIXES} » doit être une liste entre crochets, par exemple [\"04_AD_Day\"]."
     valides = [p.strip() for p in prefixes if isinstance(p, str) and p.strip()]
     if len(valides) < len(prefixes):
         return valides, f"« {CLE_PREFIXES} » contient un préfixe vide ou qui n'est pas un texte entre guillemets."

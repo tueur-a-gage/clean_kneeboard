@@ -139,8 +139,7 @@ def test_journal_trop_gros_recommence(monkeypatch):
 
 # Préfixes ajoutés à la main dans config.json (#39)
 @pytest.mark.parametrize("contenu, prefixes", [
-    ({}, []),
-    ({"prefixes_conserves": []}, []),
+    ({"prefixes_conserves": ["04_AD_Day"]}, ["04_AD_Day"]),
     ({"prefixes_conserves": ["MOD_", " Carte_perso "]}, ["MOD_", "Carte_perso"]),
 ])
 def test_prefixes(appdata, contenu, prefixes):
@@ -148,8 +147,13 @@ def test_prefixes(appdata, contenu, prefixes):
     assert config.charger_prefixes() == (prefixes, "")
 
 
-def test_prefixes_sans_fichier():
-    assert config.charger_prefixes() == ([], "")
+# Aucun mod défini : l'utilisateur doit le savoir, ses cartes seraient retirées
+@pytest.mark.parametrize("contenu", [None, {}, {"theme": "VFA-103 Light"}, {"prefixes_conserves": []}])
+def test_aucun_mod_defini_signale(appdata, contenu):
+    if contenu is not None:
+        ecrire_config(appdata, contenu)
+    prefixes, erreur = config.charger_prefixes()
+    assert prefixes == [] and "Aucun mod" in erreur
 
 
 @pytest.mark.parametrize("contenu, prefixes", [

@@ -28,7 +28,7 @@ from metier import (
     RIEN_A_GERER,
     SauvegardeErreur,
     compter,
-    definir_prefixes_ajoutes,
+    definir_prefixes_conserves,
     dossier_dcs_depuis,
     dossier_terrains,
     lister_fichiers_a_restaurer,
@@ -487,14 +487,17 @@ class Application:
         return (f"Aucun terrain avec des kneeboards dans {self.base_dir}\n"
                 "Vérifiez le dossier ou décochez « Masquer les terrains sans rien à gérer ».")
 
-    # À l'ouverture : signale un problème dans config.json, puis demande le dossier de DCS
+    # À l'ouverture : signale un problème dans config.json, ou l'absence de mod, puis demande le dossier de DCS
     # s'il manque
     def verifier_a_l_ouverture(self, erreur_config):
         if erreur_config:
-            messagebox.showerror("Configuration invalide",
-                                 f"{erreur_config}\n\n{chemin_config()}\n\n"
-                                 "Des préfixes de cartes à conserver peuvent être ignorés : ne nettoyez pas les "
-                                 "terrains avant d'avoir corrigé ce fichier et relancé l'application.",
+            messagebox.showerror("Cartes des mods à définir",
+                                 f"{erreur_config}\n\n"
+                                 "Sans leur préfixe, les cartes des mods sont retirées comme celles de DCS : ne "
+                                 "nettoyez pas les terrains avant d'avoir complété ce fichier et relancé l'application.\n\n"
+                                 f"{chemin_config()}\n\n"
+                                 "Exemple, pour le mod de Minsk :\n"
+                                 '{\n  "prefixes_conserves": ["04_AD_Day"]\n}',
                                  parent=self.root)
         if not os.path.isdir(self.base_dir):
             self.demander_dossier()
@@ -810,7 +813,7 @@ if __name__ == "__main__":
     root = tk.Tk()
     root.report_callback_exception = SignalerErreur(root)
     prefixes, erreur_config = charger_prefixes()
-    definir_prefixes_ajoutes(prefixes)
+    definir_prefixes_conserves(prefixes)
     app = Application(root, charger_dossier(), charger_theme())
 
     # Centrer la fenêtre principale
