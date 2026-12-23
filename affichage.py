@@ -10,7 +10,9 @@ from PIL import Image, ImageDraw, ImageOps, ImageTk
 from config import (
     THEME_PAR_DEFAUT,
     charger_dossier,
+    charger_prefixes,
     charger_theme,
+    chemin_config,
     chemin_journal,
     enregistrer_dossier,
     enregistrer_theme,
@@ -26,6 +28,7 @@ from metier import (
     RIEN_A_GERER,
     SauvegardeErreur,
     compter,
+    definir_prefixes_ajoutes,
     dossier_dcs_depuis,
     dossier_terrains,
     lister_fichiers_a_restaurer,
@@ -484,7 +487,19 @@ class Application:
         return (f"Aucun terrain avec des kneeboards dans {self.base_dir}\n"
                 "Vérifiez le dossier ou décochez « Masquer les terrains sans rien à gérer ».")
 
-    # À l'ouverture, sans dossier utilisable : le demander. Si aucun dossier n'est mémorisé
+    # À l'ouverture : signale un problème dans config.json, puis demande le dossier de DCS
+    # s'il manque
+    def verifier_a_l_ouverture(self, erreur_config):
+        if erreur_config:
+            messagebox.showerror("Configuration invalide",
+                                 f"{erreur_config}\n\n{chemin_config()}\n\n"
+                                 "Des préfixes de cartes à conserver peuvent être ignorés : ne nettoyez pas les "
+                                 "terrains avant d'avoir corrigé ce fichier et relancé l'application.",
+                                 parent=self.root)
+        if not os.path.isdir(self.base_dir):
+            self.demander_dossier()
+
+    # Sans dossier utilisable : le demander. Si aucun dossier n'est mémorisé
     # ni trouvé dans le registre, une erreur explique d'abord pourquoi.
     def demander_dossier(self):
         if not self.dossier_dcs:
@@ -794,6 +809,8 @@ if __name__ == "__main__":
     # Création de la fenêtre principale
     root = tk.Tk()
     root.report_callback_exception = SignalerErreur(root)
+    prefixes, erreur_config = charger_prefixes()
+    definir_prefixes_ajoutes(prefixes)
     app = Application(root, charger_dossier(), charger_theme())
 
     # Centrer la fenêtre principale
@@ -804,8 +821,7 @@ if __name__ == "__main__":
     y = (root.winfo_screenheight() // 2) - (height // 2)
     root.geometry(f"{width}x{height}+{x}+{y}")
 
-    # Dossier absent : le demander dès l'ouverture de la fenêtre
-    if not os.path.isdir(app.base_dir):
-        root.after(200, app.demander_dossier)
+    # Problèmes à signaler dès l'ouverture de la fenêtre
+    root.after(200, app.verifier_a_l_ouverture, erreur_config)
 
     root.mainloop()

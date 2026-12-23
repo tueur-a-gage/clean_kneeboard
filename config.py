@@ -32,22 +32,41 @@ def journaliser(texte):
         f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S}\n{texte.rstrip()}\n\n")
 
 
+# Contenu de config.json, et raison pour laquelle il est illisible (vide si tout va bien).
+# Le contenu est un dictionnaire vide si le fichier est absent ou illisible.
+# utf-8-sig : le Bloc-notes de Windows peut ajouter une marque au début du fichier.
+def lire_config():
+    try:
+        with open(chemin_config(), encoding="utf-8-sig") as f:
+            contenu = json.load(f)
+    except FileNotFoundError:
+        return {}, ""
+    except (OSError, ValueError) as e:
+        return {}, str(e)
+    if not isinstance(contenu, dict):
+        return {}, "le contenu doit être entre accolades { }"
+    return contenu, ""
+
+
 # Contenu de config.json, ou dictionnaire vide s'il est absent ou invalide
 def charger_config():
-    try:
-        with open(chemin_config(), encoding="utf-8") as f:
-            contenu = json.load(f)
-    except (OSError, ValueError):
-        return {}
-    return contenu if isinstance(contenu, dict) else {}
+    return lire_config()[0]
 
 
-# Mémorise une valeur en gardant les autres ; lève OSError en cas d'échec
+# Copie d'un config.json invalide, gardée quand l'application en écrit un nouveau
+def chemin_config_invalide():
+    return os.path.join(os.path.dirname(chemin_config()), "config.invalide.json")
+
+
+# Mémorise une valeur en gardant les autres ; lève OSError en cas d'échec. Un fichier
+# invalide est mis de côté : il contient peut-être des préfixes saisis par l'utilisateur.
 def enregistrer_config(cle, valeur):
-    contenu = charger_config()
+    contenu, erreur = lire_config()
     contenu[cle] = valeur
     chemin = chemin_config()
     os.makedirs(os.path.dirname(chemin), exist_ok=True)
+    if erreur:
+        os.replace(chemin, chemin_config_invalide())
     temporaire = chemin + ".tmp"
     with open(temporaire, "w", encoding="utf-8") as f:
         json.dump(contenu, f, ensure_ascii=False, indent=2)
@@ -76,6 +95,26 @@ def charger_dossier():
 # Mémorise le dossier de DCS ; lève OSError en cas d'échec
 def enregistrer_dossier(dossier):
     enregistrer_config("dossier_dcs", dossier)
+
+
+# Clé de config.json : préfixes des cartes à conserver, en plus de ceux de l'application
+CLE_PREFIXES = "prefixes_conserves"
+
+
+# Renvoie les préfixes ajoutés par l'utilisateur, et le problème à lui signaler (vide si
+# tout va bien). Le fichier est modifié à la main : un préfixe ignoré sans rien dire ferait
+# retirer les cartes d'un mod.
+def charger_prefixes():
+    contenu, erreur = lire_config()
+    if erreur:
+        return [], f"Le fichier est illisible : {erreur}"
+    prefixes = contenu.get(CLE_PREFIXES, [])
+    if not isinstance(prefixes, list):
+        return [], f"« {CLE_PREFIXES} » doit être une liste entre crochets, par exemple [\"MOD_\"]."
+    valides = [p.strip() for p in prefixes if isinstance(p, str) and p.strip()]
+    if len(valides) < len(prefixes):
+        return valides, f"« {CLE_PREFIXES} » contient un préfixe vide ou qui n'est pas un texte entre guillemets."
+    return valides, ""
 
 
 # Renvoie le nom du thème mémorisé, ou le thème par défaut

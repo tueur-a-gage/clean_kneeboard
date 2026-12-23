@@ -533,3 +533,14 @@ def test_dossier_du_meme_nom_que_la_carte_annule_la_suppression(tmp_path, kneebo
     with pytest.raises(metier.SauvegardeErreur, match="n'est pas un fichier"):
         supprimer_tout(tmp_path)
     assert noms(kneeboard) == ["04_AD_Day_base.png", "a.png", "b.png"]
+
+
+# Les préfixes de config.json s'ajoutent à ceux de l'application (#39)
+def test_prefixes_ajoutes(tmp_path, kneeboard, origin, monkeypatch):
+    monkeypatch.setattr(metier, "prefixes_ajoutes", ())  # rétabli à la fin du test
+    metier.definir_prefixes_ajoutes(["MOD_", ""])
+    (kneeboard / "mod_carte.png").write_text("carte d'un mod")
+    assert metier.lister_fichiers_conserves(tmp_path, TERRAIN) == ["04_AD_Day_base.png", "mod_carte.png"]
+    metier.nettoyer_tous_les_terrains(tmp_path, [TERRAIN])
+    assert noms(kneeboard) == ["04_AD_Day_base.png", "mod_carte.png"]
+    assert noms(origin) == ["a.png", "b.png"]

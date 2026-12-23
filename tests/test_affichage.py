@@ -927,3 +927,20 @@ def test_demander_le_dossier_a_l_ouverture(root, tmp_path, monkeypatch, connu, a
     app = affichage.Application(root, str(tmp_path / "absent") if connu else "")
     app.demander_dossier()
     assert appels == attendu
+
+
+# À l'ouverture, une erreur dans config.json est signalée avant de demander le dossier (#39)
+@pytest.mark.parametrize("erreur, dossier_valide, attendu", [
+    ("", True, []),
+    ("virgule oubliée", True, ["virgule oubliée"]),
+    ("virgule oubliée", False, ["virgule oubliée", "dossier"]),
+    ("", False, ["dossier"]),
+])
+def test_verifications_a_l_ouverture(root, dcs, terrains, tmp_path, monkeypatch, erreur, dossier_valide, attendu):
+    appels = []
+    monkeypatch.setattr(affichage.messagebox, "showerror",
+                        lambda titre, texte, **options: appels.append(texte.split("\n")[0]))
+    app = affichage.Application(root, str(dcs if dossier_valide else tmp_path / "absent"))
+    monkeypatch.setattr(app, "demander_dossier", lambda: appels.append("dossier"))
+    app.verifier_a_l_ouverture(erreur)
+    assert appels == attendu

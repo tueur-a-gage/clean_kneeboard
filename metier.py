@@ -9,11 +9,20 @@ from dataclasses import dataclass, field
 # - 04_AD_Day : mod de Minsk, fiches de jour (www.digitalcombatsimulator.com/en/files/3312200/)
 PREFIXES_CONSERVES = ("04_AD_Day",)
 
+# Préfixes ajoutés par l'utilisateur dans config.json, en plus de ceux ci-dessus
+prefixes_ajoutes = ()
+
+
+# Un préfixe vide est ignoré : il conserverait toutes les fiches
+def definir_prefixes_ajoutes(prefixes):
+    global prefixes_ajoutes
+    prefixes_ajoutes = tuple(p for p in prefixes if p)
+
 
 # Une fiche est conservée si son nom commence par un des préfixes, sans tenir
 # compte de la casse comme Windows
 def est_conservee(nom):
-    return nom.lower().startswith(tuple(p.lower() for p in PREFIXES_CONSERVES))
+    return nom.lower().startswith(tuple(p.lower() for p in (*PREFIXES_CONSERVES, *prefixes_ajoutes)))
 
 
 # Dossiers d'un terrain : les fiches lues par DCS, et leur sauvegarde
