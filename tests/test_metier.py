@@ -174,18 +174,18 @@ def test_un_fichier_n_est_jamais_dans_les_deux_listes(tmp_path, kneeboard):
     assert metier.lister_fichiers_a_restaurer(base_dir, TERRAIN) == ["b.png"]
 
 
-def test_terrain_dont_tout_est_restaure_n_est_pas_vide(tmp_path, kneeboard):
+def test_terrain_dont_tout_est_restaure_est_d_origine(tmp_path, kneeboard):
     supprimer_tout(str(tmp_path))
     metier.restaurer_fichiers(["a.png", "b.png"], str(tmp_path), TERRAIN)
-    assert not metier.terrain_vide(str(tmp_path), TERRAIN)
+    assert metier.compter(str(tmp_path), TERRAIN).statut == metier.D_ORIGINE
 
 
-def test_terrain_vide_si_seules_les_fiches_conservees_sont_sauvegardees(tmp_path, kneeboard, origin):
+def test_rien_a_gerer_si_seules_les_fiches_conservees_sont_sauvegardees(tmp_path, kneeboard, origin):
     for nom in ("a.png", "b.png"):
         (kneeboard / nom).unlink()
     origin.mkdir()
     (origin / "04_AD_Day_base.png").write_text("04_AD")
-    assert metier.terrain_vide(str(tmp_path), TERRAIN)
+    assert metier.compter(str(tmp_path), TERRAIN).statut == metier.RIEN_A_GERER
 
 
 # Fiches des mods de kneeboards, conservées : 04_AD_Day pour le mod de Minsk
@@ -237,15 +237,6 @@ def test_compteurs_et_statut(tmp_path, fichiers, compteurs, statut):
     c = metier.compter(tmp_path, "T")
     assert (c.presentes, c.retirees, c.mods) == compteurs
     assert c.statut == statut
-
-
-# Le statut « rien à gérer » est celui des terrains vides, masqués dans la liste
-@pytest.mark.parametrize("fichiers", [[], ["T/Kneeboard/a.png"], ["T/Kneeboard_origin/a.png"],
-                                      ["T/Kneeboard/04_AD_Day_x.png"]])
-def test_rien_a_gerer_est_terrain_vide(tmp_path, fichiers):
-    (tmp_path / "T").mkdir()
-    creer(tmp_path, *fichiers)
-    assert (metier.compter(tmp_path, "T").statut == metier.RIEN_A_GERER) == metier.terrain_vide(tmp_path, "T")
 
 
 def test_nettoyer_tous_les_terrains(tmp_path):

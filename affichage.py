@@ -67,7 +67,7 @@ LIGNES_TERRAINS = 15
 LIGNES_MODS = 5
 
 
-# Numéro de version affiché en bas à droite
+# Numéro de version affiché en haut à droite
 def texte_version():
     return "by Tag, " + ("version de développement" if VERSION == "dev" else f"version {VERSION}")
 
