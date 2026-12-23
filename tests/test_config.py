@@ -8,6 +8,8 @@ import config
 @pytest.fixture(autouse=True)
 def appdata(tmp_path, monkeypatch):
     monkeypatch.setenv("APPDATA", str(tmp_path))
+    # Sans cela, le résultat dépendrait de l'installation de DCS du PC qui lance les tests
+    monkeypatch.setattr(config, "detecter_dossier_dcs", lambda: "")
     return tmp_path
 
 
@@ -17,6 +19,22 @@ def test_dossier_par_defaut_sans_configuration():
 
 def test_dossier_par_defaut():
     assert config.DOSSIER_PAR_DEFAUT == r"S:\DCS World"
+
+
+# Au premier lancement, le dossier détecté passe avant le dossier par défaut (#40)
+def test_dossier_detecte_sans_configuration(monkeypatch):
+    monkeypatch.setattr(config, "detecter_dossier_dcs", lambda: r"E:\DCS World")
+    assert config.charger_dossier() == r"E:\DCS World"
+
+
+@pytest.mark.parametrize("contenu, attendu", [
+    ({"dossier_dcs": r"D:\DCS"}, r"D:\DCS"),
+    ({"dossier_terrains": r"D:\DCS\Mods\terrains"}, r"D:\DCS"),
+])
+def test_le_dossier_choisi_passe_avant_la_detection(appdata, monkeypatch, contenu, attendu):
+    monkeypatch.setattr(config, "detecter_dossier_dcs", lambda: r"E:\DCS World")
+    ecrire_config(appdata, contenu)
+    assert config.charger_dossier() == attendu
 
 
 def test_dossier_enregistre_puis_relu(appdata):
