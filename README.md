@@ -26,7 +26,7 @@ La fenêtre a trois colonnes.
 
 Sous la liste, le nombre de terrains de chaque statut. **Masquer les terrains sans rien à gérer** cache les terrains « – ». Puis deux boutons agissent sur tous les terrains :
 
-- **Nettoyer tout** retire les cartes de DCS de tous les terrains, sauf celles des mods de kneeboards : aujourd'hui les cartes de jour du [mod de Minsk](https://www.digitalcombatsimulator.com/en/files/3312200/), qui commencent par `04_AD_Day`. Pour conserver les cartes d'un autre mod, ajouter son préfixe à `PREFIXES_CONSERVES` dans `metier.py`. Chaque carte est d'abord sauvegardée dans `Kneeboard_origin` ; si une sauvegarde échoue, rien n'est retiré de ce terrain, et les autres terrains sont nettoyés.
+- **Nettoyer tout** retire les cartes de DCS de tous les terrains, sauf celles des mods définis dans `config.json` (voir [Définir les mods à conserver](#définir-les-mods-à-conserver)). Chaque carte est d'abord sauvegardée dans `Kneeboard_origin` ; si une sauvegarde échoue, rien n'est retiré de ce terrain, et les autres terrains sont nettoyés.
 - **Restaurer tout** remet toutes les cartes d'origine sur tous les terrains, et vide `Kneeboard_origin`.
 
 **Au milieu, les cartes du terrain choisi.** En haut, les cartes de DCS présentes ; en dessous, les cartes retirées. Une carte apparaît dans une seule des deux listes. Tout en bas, sur cinq lignes, les cartes des mods installées dans `Kneeboard`, qui sont conservées : on peut les afficher, mais aucun bouton ne s'y applique. Entre les deux, quatre boutons, expliqués par une bulle d'aide au survol :
@@ -68,6 +68,29 @@ Chaque terrain a un dossier `Kneeboard`, que DCS lit, et un dossier `Kneeboard_o
 Restaurer une fiche la déplace dans l'autre sens : elle est copiée dans `Kneeboard`, puis, une fois la copie vérifiée identique, sa sauvegarde est supprimée de `Kneeboard_origin`. Quand ce dossier est vide, il est supprimé. Si la sauvegarde ne peut pas être supprimée, la fiche reste restaurée et l'échec est signalé.
 
 DCS gère ses cartes : s'il réinstalle ou met à jour une fiche déjà retirée, celle de `Kneeboard` fait foi, et l'ancienne sauvegarde est périmée. Elle n'est jamais restaurée. Retirer à nouveau la fiche remplace la sauvegarde par la nouvelle version ; restaurer des fiches du terrain, ou tous les terrains, supprime les sauvegardes périmées. L'application ne garde pas d'historique des versions.
+
+## Définir les mods à conserver
+
+Les cartes d'un mod sont reconnues au début de leur nom. L'application n'en connaît aucun d'avance : chaque mod se déclare à la main dans `config.json`, y compris celui de Minsk. Tant qu'aucun mod n'est défini, la zone des messages indique « Pas de mods configurés » ; les boutons fonctionnent normalement.
+
+1. Lancer l'application une fois : elle crée `%APPDATA%\CleanKneeboard\config.json` s'il n'existe pas, et y ajoute les réglages absents. Puis la fermer.
+2. Ouvrir ce fichier avec le Bloc-notes et compléter la liste `prefixes_conserves`. Par exemple, pour les cartes de jour du [mod de Minsk](https://www.digitalcombatsimulator.com/en/files/3312200/), qui commencent par `04_AD_Day` :
+
+   ```json
+   {
+     "theme": "Windows Light",
+     "prefixes_conserves": ["04_AD_Day"]
+   }
+   ```
+
+   Pour plusieurs mods : `["04_AD_Day", "AUTRE_MOD_"]`.
+3. Relancer l'application : les cartes concernées passent dans la liste des cartes des mods.
+
+**Sans son préfixe, un mod n'est pas protégé** : ses cartes sont retirées comme celles de DCS, après avoir été sauvegardées dans `Kneeboard_origin`. Pour les remettre, définir le préfixe puis les restaurer.
+
+Les majuscules et les minuscules ne comptent pas. Choisir un préfixe assez long pour ne pas correspondre aussi à des cartes de DCS.
+
+Si le fichier contient une erreur, la zone des messages le signale : ne pas nettoyer les terrains avant de l'avoir corrigée. Si un réglage est enregistré entre-temps, le fichier invalide est gardé sous le nom `config.invalide.json`.
 
 ## En cas d'erreur
 

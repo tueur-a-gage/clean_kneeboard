@@ -927,3 +927,19 @@ def test_demander_le_dossier_a_l_ouverture(root, tmp_path, monkeypatch, connu, a
     app = affichage.Application(root, str(tmp_path / "absent") if connu else "")
     app.demander_dossier()
     assert appels == attendu
+
+
+# Sans mod défini, la zone des messages le signale, sans fenêtre ni blocage (#39)
+def test_pas_de_mods_configures(root, dcs, terrains, monkeypatch):
+    monkeypatch.setattr(affichage.messagebox, "showerror", lambda *args, **options: pytest.fail("fenêtre ouverte"))
+    for terrain in ("A", "B"):
+        (terrains / terrain / "Kneeboard").mkdir(parents=True)
+        (terrains / terrain / "Kneeboard" / "a.png").write_text("a")
+    app = affichage.Application(root, str(dcs), erreur_config="Pas de mods configurés")
+    assert app.label_message.cget("text") == "Pas de mods configurés" and app.message_erreur
+    # Le résultat d'une action le remplace, puis il revient
+    app.supprimer_tous_les_fichiers()
+    assert app.label_message.cget("text") == "1 fichier(s) supprimé(s)."
+    app.choisir_terrain("B")
+    assert app.label_message.cget("text") == "Pas de mods configurés"
+    assert etats_des_boutons(app)["nettoyer_tout"] == "normal"

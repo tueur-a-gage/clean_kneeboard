@@ -8,6 +8,12 @@ from metier import dossier_dcs_depuis
 # Thème tant que l'utilisateur n'en a pas choisi un autre : couleurs du système
 THEME_PAR_DEFAUT = "Windows Light"
 
+# Clé de config.json : préfixes des cartes des mods, à conserver
+CLE_PREFIXES = "prefixes_conserves"
+
+# Réglages ajoutés à config.json au lancement s'ils n'y sont pas
+REGLAGES_PAR_DEFAUT = {"theme": THEME_PAR_DEFAUT, CLE_PREFIXES: []}
+
 # Au-delà de cette taille, en octets, le journal des erreurs recommence à zéro
 TAILLE_MAX_JOURNAL = 1_000_000
 
@@ -32,26 +38,59 @@ def journaliser(texte):
         f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S}\n{texte.rstrip()}\n\n")
 
 
+# Contenu de config.json, et raison pour laquelle il est illisible (vide si tout va bien).
+# Le contenu est un dictionnaire vide si le fichier est absent ou illisible.
+# utf-8-sig : le Bloc-notes de Windows peut ajouter une marque au début du fichier.
+def lire_config():
+    try:
+        with open(chemin_config(), encoding="utf-8-sig") as f:
+            contenu = json.load(f)
+    except FileNotFoundError:
+        return {}, ""
+    except (OSError, ValueError) as e:
+        return {}, str(e)
+    if not isinstance(contenu, dict):
+        return {}, "le contenu doit être entre accolades { }"
+    return contenu, ""
+
+
 # Contenu de config.json, ou dictionnaire vide s'il est absent ou invalide
 def charger_config():
-    try:
-        with open(chemin_config(), encoding="utf-8") as f:
-            contenu = json.load(f)
-    except (OSError, ValueError):
-        return {}
-    return contenu if isinstance(contenu, dict) else {}
+    return lire_config()[0]
 
 
-# Mémorise une valeur en gardant les autres ; lève OSError en cas d'échec
-def enregistrer_config(cle, valeur):
-    contenu = charger_config()
-    contenu[cle] = valeur
+# Copie d'un config.json invalide, gardée quand l'application en écrit un nouveau
+def chemin_config_invalide():
+    return os.path.join(os.path.dirname(chemin_config()), "config.invalide.json")
+
+
+# Écrit tout le contenu de config.json ; lève OSError en cas d'échec
+def ecrire_config(contenu):
     chemin = chemin_config()
     os.makedirs(os.path.dirname(chemin), exist_ok=True)
     temporaire = chemin + ".tmp"
     with open(temporaire, "w", encoding="utf-8") as f:
         json.dump(contenu, f, ensure_ascii=False, indent=2)
     os.replace(temporaire, chemin)
+
+
+# Mémorise une valeur en gardant les autres ; lève OSError en cas d'échec. Un fichier
+# invalide est mis de côté : il contient peut-être des préfixes saisis par l'utilisateur.
+def enregistrer_config(cle, valeur):
+    contenu, erreur = lire_config()
+    if erreur:
+        os.replace(chemin_config(), chemin_config_invalide())
+    ecrire_config({**contenu, cle: valeur})
+
+
+# Au lancement, ajoute à config.json les réglages absents, avec leur valeur par défaut :
+# l'utilisateur n'a plus qu'à compléter la liste des préfixes. Un fichier invalide n'est
+# pas modifié ; lève OSError si l'écriture échoue.
+def completer_config():
+    contenu, erreur = lire_config()
+    complet = {**contenu, **{c: v for c, v in REGLAGES_PAR_DEFAUT.items() if c not in contenu}}
+    if not erreur and complet != contenu:
+        ecrire_config(complet)
 
 
 # Renvoie la chaîne mémorisée sous cette clé, ou la valeur par défaut
@@ -76,6 +115,25 @@ def charger_dossier():
 # Mémorise le dossier de DCS ; lève OSError en cas d'échec
 def enregistrer_dossier(dossier):
     enregistrer_config("dossier_dcs", dossier)
+
+
+# Renvoie les préfixes saisis par l'utilisateur, et le problème à lui signaler (vide si
+# tout va bien). Le fichier est modifié à la main : un préfixe absent ou ignoré sans rien
+# dire ferait retirer les cartes d'un mod.
+def charger_prefixes():
+    contenu, erreur = lire_config()
+    if erreur:
+        return [], f"config.json est illisible, les mods sont ignorés : {erreur}"
+    prefixes = contenu.get(CLE_PREFIXES, [])
+    if prefixes == []:
+        return [], "Pas de mods configurés"
+    if not isinstance(prefixes, list):
+        return [], f"config.json : « {CLE_PREFIXES} » doit être une liste entre crochets, par exemple [\"04_AD_Day\"]."
+    valides = [p.strip() for p in prefixes if isinstance(p, str) and p.strip()]
+    if len(valides) < len(prefixes):
+        return valides, (f"config.json : « {CLE_PREFIXES} » contient un préfixe vide "
+                         "ou qui n'est pas un texte entre guillemets.")
+    return valides, ""
 
 
 # Renvoie le nom du thème mémorisé, ou le thème par défaut

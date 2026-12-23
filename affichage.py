@@ -10,8 +10,10 @@ from PIL import Image, ImageDraw, ImageOps, ImageTk
 from config import (
     THEME_PAR_DEFAUT,
     charger_dossier,
+    charger_prefixes,
     charger_theme,
     chemin_journal,
+    completer_config,
     enregistrer_dossier,
     enregistrer_theme,
     journaliser,
@@ -26,6 +28,7 @@ from metier import (
     RIEN_A_GERER,
     SauvegardeErreur,
     compter,
+    definir_prefixes_conserves,
     dossier_dcs_depuis,
     dossier_terrains,
     lister_fichiers_a_restaurer,
@@ -182,8 +185,10 @@ class InfoBulle:
 
 
 class Application:
-    def __init__(self, root, dossier_dcs, theme=THEME_PAR_DEFAUT):
+    def __init__(self, root, dossier_dcs, theme=THEME_PAR_DEFAUT, erreur_config=""):
         self.root = root
+        # Problème des mods dans config.json, affiché tant qu'il n'y a pas d'autre message
+        self.erreur_config = erreur_config
         # Dossier d'installation de DCS, choisi par l'utilisateur, et son dossier des terrains
         self.dossier_dcs = dossier_dcs
         self.base_dir = dossier_terrains(dossier_dcs)
@@ -454,6 +459,7 @@ class Application:
         self.mettre_a_jour_boutons()
 
         if terrain:
+            erreur = erreur or self.erreur_config
             self.afficher_message(erreur, erreur=bool(erreur))
         else:
             self.afficher_message(self.message_aucun_terrain(), erreur=True)
@@ -794,7 +800,13 @@ if __name__ == "__main__":
     # Création de la fenêtre principale
     root = tk.Tk()
     root.report_callback_exception = SignalerErreur(root)
-    app = Application(root, charger_dossier(), charger_theme())
+    try:
+        completer_config()
+    except OSError as e:
+        print(f"config.json non complété : {e}")
+    prefixes, erreur_config = charger_prefixes()
+    definir_prefixes_conserves(prefixes)
+    app = Application(root, charger_dossier(), charger_theme(), erreur_config)
 
     # Centrer la fenêtre principale
     root.update_idletasks()

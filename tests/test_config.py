@@ -115,6 +115,8 @@ def test_enregistrer_remplace_une_configuration_invalide(appdata):
     fichier.write_text("[]", encoding="utf-8")
     config.enregistrer_theme("VFA-103 Dark")
     assert config.charger_theme() == "VFA-103 Dark"
+    # Le fichier invalide est gardé : il peut contenir des préfixes saisis à la main
+    assert (fichier.parent / "config.invalide.json").read_text(encoding="utf-8") == "[]"
 
 
 def test_journal_a_cote_de_la_configuration(appdata):
@@ -133,3 +135,81 @@ def test_journal_trop_gros_recommence(monkeypatch):
     with open(config.chemin_journal(), encoding="utf-8") as f:
         contenu = f.read()
     assert "nouvelle erreur" in contenu and "ancienne erreur" not in contenu
+
+
+# Préfixes ajoutés à la main dans config.json (#39)
+@pytest.mark.parametrize("contenu, prefixes", [
+    ({"prefixes_conserves": ["04_AD_Day"]}, ["04_AD_Day"]),
+    ({"prefixes_conserves": ["MOD_", " Carte_perso "]}, ["MOD_", "Carte_perso"]),
+])
+def test_prefixes(appdata, contenu, prefixes):
+    ecrire_config(appdata, contenu)
+    assert config.charger_prefixes() == (prefixes, "")
+
+
+# Aucun mod défini : l'utilisateur doit le savoir, ses cartes seraient retirées
+@pytest.mark.parametrize("contenu", [None, {}, {"theme": "VFA-103 Light"}, {"prefixes_conserves": []}])
+def test_aucun_mod_defini_signale(appdata, contenu):
+    if contenu is not None:
+        ecrire_config(appdata, contenu)
+    prefixes, erreur = config.charger_prefixes()
+    assert (prefixes, erreur) == ([], "Pas de mods configurés")
+
+
+@pytest.mark.parametrize("contenu, prefixes", [
+    ({"prefixes_conserves": "MOD_"}, []),
+    ({"prefixes_conserves": ["MOD_", 3]}, ["MOD_"]),
+    ({"prefixes_conserves": ["MOD_", " "]}, ["MOD_"]),
+])
+def test_prefixes_mal_saisis_signales(appdata, contenu, prefixes):
+    ecrire_config(appdata, contenu)
+    valides, erreur = config.charger_prefixes()
+    assert valides == prefixes and "prefixes_conserves" in erreur
+
+
+# Virgule oubliée, contenu qui n'est pas un dictionnaire, ou texte qui n'est pas en UTF-8
+@pytest.mark.parametrize("contenu", [b'{"theme": "x" "prefixes_conserves": ["MOD_"]}', b'["MOD_"]', b'{"a": "\xe9"}'])
+def test_fichier_illisible_signale(appdata, contenu):
+    ecrire_config(appdata, {})
+    (appdata / "CleanKneeboard" / "config.json").write_bytes(contenu)
+    prefixes, erreur = config.charger_prefixes()
+    assert prefixes == [] and "illisible" in erreur
+
+
+# Le Bloc-notes de Windows peut ajouter une marque au début du fichier
+def test_fichier_enregistre_par_le_bloc_notes(appdata):
+    ecrire_config(appdata, {})
+    (appdata / "CleanKneeboard" / "config.json").write_text('{"prefixes_conserves": ["MOD_"]}', encoding="utf-8-sig")
+    assert config.charger_prefixes() == (["MOD_"], "")
+
+
+def test_enregistrer_le_theme_garde_les_prefixes(appdata):
+    ecrire_config(appdata, {"prefixes_conserves": ["MOD_"]})
+    config.enregistrer_theme("VFA-103 Dark")
+    assert config.charger_prefixes() == (["MOD_"], "")
+    assert not (appdata / "CleanKneeboard" / "config.invalide.json").exists()
+
+
+# Au lancement, les réglages absents sont ajoutés, sans toucher aux autres (#39)
+@pytest.mark.parametrize("contenu, attendu", [
+    (None, {"theme": "Windows Light", "prefixes_conserves": []}),
+    ({"theme": "VFA-103 Light"}, {"theme": "VFA-103 Light", "prefixes_conserves": []}),
+    ({"dossier_dcs": "D", "prefixes_conserves": ["MOD_"]},
+     {"dossier_dcs": "D", "prefixes_conserves": ["MOD_"], "theme": "Windows Light"}),
+])
+def test_completer_la_configuration(appdata, contenu, attendu):
+    if contenu is not None:
+        ecrire_config(appdata, contenu)
+    config.completer_config()
+    assert json.loads((appdata / "CleanKneeboard" / "config.json").read_text(encoding="utf-8")) == attendu
+
+
+# Un fichier complet n'est pas réécrit, un fichier invalide n'est pas modifié
+@pytest.mark.parametrize("texte", ['{"theme":"x",  "prefixes_conserves":["MOD_"]}', '{"prefixes_conserves": ["MOD_"'])
+def test_configuration_laissee_telle_quelle(appdata, texte):
+    ecrire_config(appdata, {})
+    fichier = appdata / "CleanKneeboard" / "config.json"
+    fichier.write_text(texte, encoding="utf-8")
+    config.completer_config()
+    assert fichier.read_text(encoding="utf-8") == texte
+    assert [p.name for p in fichier.parent.iterdir()] == ["config.json"]

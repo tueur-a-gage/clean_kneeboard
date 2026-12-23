@@ -4,16 +4,21 @@ import re
 import shutil
 from dataclasses import dataclass, field
 
-# Préfixes des fiches ajoutées par les mods de kneeboards : elles sont conservées
-# lors de la suppression. Un préfixe par mod :
-# - 04_AD_Day : mod de Minsk, fiches de jour (www.digitalcombatsimulator.com/en/files/3312200/)
-PREFIXES_CONSERVES = ("04_AD_Day",)
+# Préfixes des fiches ajoutées par les mods de kneeboards : elles sont conservées lors de la
+# suppression. Ils viennent tous de config.json, aucun n'est écrit dans le code.
+prefixes_conserves = ()
+
+
+# Un préfixe vide est ignoré : il conserverait toutes les fiches
+def definir_prefixes_conserves(prefixes):
+    global prefixes_conserves
+    prefixes_conserves = tuple(p for p in prefixes if p)
 
 
 # Une fiche est conservée si son nom commence par un des préfixes, sans tenir
 # compte de la casse comme Windows
 def est_conservee(nom):
-    return nom.lower().startswith(tuple(p.lower() for p in PREFIXES_CONSERVES))
+    return nom.lower().startswith(tuple(p.lower() for p in prefixes_conserves))
 
 
 # Dossiers d'un terrain : les fiches lues par DCS, et leur sauvegarde
