@@ -47,7 +47,8 @@ LIBELLES = {NETTOYE: "Nettoyés", D_ORIGINE: "D'origine", PARTIEL: "Partiels", R
 TAILLE_ICONE = 18
 # Hauteur d'une ligne de la liste des terrains, pour que l'icône y tienne
 HAUTEUR_LIGNE = 26
-# Lignes visibles sans ascenseur : dans la liste des terrains, et dans celle des cartes des mods
+# Lignes visibles sans ascenseur : au moins dans la liste des terrains, qui s'étire jusqu'au logo,
+# et dans celle des cartes des mods
 LIGNES_TERRAINS = 15
 LIGNES_MODS = 5
 
@@ -170,23 +171,17 @@ class Application:
         self.appliquer_theme(theme if theme in THEMES else THEME_PAR_DEFAUT)
 
     def create_widgets(self):
-        # Frame pour le haut (titre + choix du thème)
+        # En haut : le titre à gauche, le numéro de version à droite
         frame_top = tk.Frame(self.root)
         frame_top.pack(fill=tk.X, padx=10, pady=(10, 0))
-
-        # Titre à gauche
         self.label_titre = tk.Label(frame_top, text=TITRE, font=("Helvetica", 14, "bold"))
         self.label_titre.pack(side=tk.LEFT)
-
-        # Choix du thème à droite
-        self.combo_themes = ttk.Combobox(frame_top, values=list(THEMES), state="readonly", width=15)
-        self.combo_themes.pack(side=tk.RIGHT)
-        self.combo_themes.bind("<<ComboboxSelected>>", self.theme_choisi)
-        tk.Label(frame_top, text="Thème :").pack(side=tk.RIGHT, padx=(0, 5))
+        self.label_version = tk.Label(frame_top, text=texte_version(), anchor="e")
+        self.label_version.pack(side=tk.RIGHT, anchor="s")
 
         # Trois colonnes : les terrains et le logo, les fiches du terrain choisi, l'aperçu.
-        # Sous les fiches, les messages ; sous l'aperçu, le dossier de DCS et la version.
-        # Le bas du logo est au niveau de la version.
+        # Sous les fiches, les messages et le choix du thème ; sous l'aperçu, le dossier de DCS.
+        # Le bas du logo est au niveau du choix du thème et du bouton du dossier.
         frame_principal = tk.Frame(self.root)
         frame_principal.pack(padx=10, pady=10, fill=tk.BOTH, expand=True)
         frame_principal.grid_rowconfigure(0, weight=1)
@@ -217,19 +212,23 @@ class Application:
         self.logo_img = None
         self.logo_affiche = None
 
-        # Au milieu, sous les cartes : les messages
-        self.label_message = tk.Label(frame_principal, text="", fg="green", anchor="w", justify="left")
-        self.label_message.grid(row=1, column=1, sticky="ew", padx=(0, 10), pady=(10, 0))
+        # Au milieu, sous les cartes : le choix du thème en bas, les messages au-dessus
+        frame_bas_milieu = tk.Frame(frame_principal)
+        frame_bas_milieu.grid(row=1, column=1, sticky="sew", padx=(0, 10), pady=(10, 0))
+        ligne_theme = tk.Frame(frame_bas_milieu)
+        ligne_theme.pack(side=tk.BOTTOM, fill=tk.X)
+        tk.Label(ligne_theme, text="Thème :").pack(side=tk.LEFT, padx=(0, 5))
+        self.combo_themes = ttk.Combobox(ligne_theme, values=list(THEMES), state="readonly", width=15)
+        self.combo_themes.pack(side=tk.LEFT)
+        self.combo_themes.bind("<<ComboboxSelected>>", self.theme_choisi)
+        self.label_message = tk.Label(frame_bas_milieu, text="", fg="green", anchor="w", justify="left")
+        self.label_message.pack(side=tk.BOTTOM, fill=tk.X, pady=(0, 5))
 
         # En bas à droite, sous l'aperçu : sur deux lignes, le dossier de DCS,
-        # puis le résultat de sa vérification et le bouton pour le changer ; en dessous, la version.
+        # puis le résultat de sa vérification et le bouton pour le changer.
         # Un chemin long passe à la ligne, pour ne pas élargir la colonne.
-        frame_bas_droite = tk.Frame(frame_principal)
-        frame_bas_droite.grid(row=1, column=2, sticky="sew", pady=(10, 0))
-        self.label_version = tk.Label(frame_bas_droite, text=texte_version(), anchor="e")
-        self.label_version.pack(side=tk.BOTTOM, anchor="e")
-        frame_dossier = tk.Frame(frame_bas_droite)
-        frame_dossier.pack(side=tk.BOTTOM, fill=tk.X, pady=(0, 5))
+        frame_dossier = tk.Frame(frame_principal)
+        frame_dossier.grid(row=1, column=2, sticky="sew", pady=(10, 0))
         ligne_dossier = tk.Frame(frame_dossier)
         ligne_dossier.pack(fill=tk.X)
         tk.Label(ligne_dossier, text="Dossier DCS :").pack(side=tk.LEFT, anchor="n")
@@ -248,16 +247,16 @@ class Application:
     # sur tous les terrains
     def creer_colonne_terrains(self, parent):
         frame = tk.LabelFrame(parent, text="Terrains")
-        frame.pack(side=tk.TOP, fill=tk.X)
+        frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
-        # Liste de LIGNES_TERRAINS lignes, sans s'étirer : le logo remonte sous la colonne
+        # Au moins LIGNES_TERRAINS lignes ; la liste s'étire jusqu'au logo
         frame_arbre = tk.Frame(frame)
-        frame_arbre.pack(fill=tk.X, padx=5, pady=5)
+        frame_arbre.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
         scrollbar = tk.Scrollbar(frame_arbre)
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         self.arbre_terrains = ttk.Treeview(frame_arbre, columns=("presentes", "retirees", "mods"),
                                            selectmode="browse", height=LIGNES_TERRAINS, yscrollcommand=scrollbar.set)
-        self.arbre_terrains.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        self.arbre_terrains.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scrollbar.config(command=self.arbre_terrains.yview)
         self.arbre_terrains.heading("#0", text="Terrain", anchor="w")
         self.arbre_terrains.column("#0", width=170, stretch=True)

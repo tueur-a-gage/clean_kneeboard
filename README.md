@@ -10,11 +10,11 @@ Lancer `CleanKneeboard.exe`, téléchargé depuis la page [Releases](../../relea
 
 On indique le dossier d'installation de DCS, par défaut `S:\DCS World` : l'application y trouve les terrains, dans `Mods\terrains`. S'il n'existe pas, elle demande de le choisir. Il se change ensuite avec **Changer de dossier…**. À côté du chemin, l'application indique le nombre de terrains trouvés, ou que le dossier n'est pas une installation de DCS. Le choix est mémorisé dans `%APPDATA%\CleanKneeboard\config.json` ; un dossier `Mods\terrains` mémorisé par les versions 1.x est converti en dossier de DCS.
 
-Le numéro de version s'affiche en bas à droite de la fenêtre, sous le dossier de DCS.
+Le numéro de version s'affiche en haut à droite de la fenêtre, sur la ligne du titre.
 
 La fenêtre a trois colonnes.
 
-**À gauche, les terrains.** La liste en montre quinze sans ascenseur. Chaque terrain affiche son statut et trois compteurs : les cartes de DCS encore présentes dans `Kneeboard` (**DCS**), celles qui ont été retirées et sont sauvegardées dans `Kneeboard_origin` (**Retirées**), et celles des mods, conservées (**Mods**).
+**À gauche, les terrains.** La liste en montre au moins quinze sans ascenseur, et descend jusqu'au logo. Chaque terrain affiche son statut et trois compteurs : les cartes de DCS encore présentes dans `Kneeboard` (**DCS**), celles qui ont été retirées et sont sauvegardées dans `Kneeboard_origin` (**Retirées**), et celles des mods, conservées (**Mods**).
 
 | Statut | Signification |
 |---|---|
@@ -33,11 +33,11 @@ Sous la liste, le nombre de terrains de chaque statut. **Masquer les terrains sa
 - **▼** retire les cartes sélectionnées, **▼▼** toutes les cartes de DCS du terrain, après les avoir sauvegardées ;
 - **▲** remet les cartes sélectionnées, **▲▲** toutes les cartes retirées du terrain.
 
-**À droite, l'aperçu** de la carte sélectionnée. Sélectionner une carte dans une liste désélectionne les autres. En bas à droite, sous l'aperçu et au niveau du logo, le dossier de DCS, puis le résultat de sa vérification et le bouton **Changer de dossier…**. Les messages s'affichent en bas, sous les cartes.
+**À droite, l'aperçu** de la carte sélectionnée. Sélectionner une carte dans une liste désélectionne les autres. En bas à droite, sous l'aperçu et au niveau du logo, le dossier de DCS, puis le résultat de sa vérification et le bouton **Changer de dossier…**. Les messages s'affichent en bas, sous les cartes, au-dessus du choix du thème.
 
 Les boutons des actions impossibles sont grisés : rien de sélectionné, liste vide, aucun terrain à nettoyer ou à restaurer.
 
-La liste **Thème**, en haut à droite, change les couleurs de la fenêtre et le logo affiché en bas à gauche, sous les terrains :
+La liste **Thème**, en bas sous les cartes, change les couleurs de la fenêtre et le logo affiché en bas à gauche, sous les terrains :
 
 - **Windows Light** (couleurs du système, thème par défaut) et **Windows Dark**, avec le logo de la 3rd Wing ;
 - un thème par escadron de la 3rd Wing, à ses couleurs et avec son logo :
@@ -98,7 +98,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-L'action reporte le numéro dans les propriétés de l'exe et dans `version.py`, affiché en bas à droite de la fenêtre, puis publie une release contenant `CleanKneeboard.exe`.
+L'action reporte le numéro dans les propriétés de l'exe et dans `version.py`, affiché en haut à droite de la fenêtre, puis publie une release contenant `CleanKneeboard.exe`.
 
 Pour copier l'exe d'une release dans le dossier Windows, lancer depuis WSL :
 

@@ -193,11 +193,9 @@ def test_numero_de_version(root, tmp_path, monkeypatch, version, texte):
     monkeypatch.setattr(affichage, "VERSION", version)
     app = affichage.Application(root, str(tmp_path))
     assert app.label_version.cget("text") == texte
-    # En bas à droite : sous l'aperçu, en dessous du dossier de DCS
-    bas = app.label_version.master
-    assert bas.grid_info()["row"] == 1 and bas.grid_info()["column"] == 2
-    assert app.label_version.pack_info()["side"] == "bottom"
-    assert app.label_version.pack_info()["anchor"] == "e"
+    # En haut à droite, sur la ligne du titre
+    assert app.label_version.master == app.label_titre.master == app.root.pack_slaves()[0]
+    assert app.label_version.pack_info()["side"] == "right"
 
 
 def test_couleur_de_l_etat_du_dossier_selon_le_theme(root, tmp_path, creer_app):
@@ -685,21 +683,29 @@ def test_selectionner_une_carte_d_un_mod(creer_app, terrains):
     assert etats_des_boutons(app)["retirer_selection"] == "disabled"
 
 
-# Le dossier de DCS est en bas à droite, sous l'aperçu, sur deux lignes, au-dessus de la version.
+# Le dossier de DCS est en bas à droite, sous l'aperçu, sur deux lignes.
 # La fenêtre des tests est masquée : la disposition se vérifie par la structure.
 def test_dossier_sous_l_apercu(creer_app):
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
-    bas = app.label_version.master
     frame_dossier = app.label_dossier.master.master
-    assert frame_dossier.master == bas
     assert app.label_etat_dossier.master.master == frame_dossier
     assert app.button_dossier.master == app.label_etat_dossier.master
     assert frame_dossier.pack_slaves() == [app.label_dossier.master, app.label_etat_dossier.master]
-    # Empilés depuis le bas : la version, puis le dossier au-dessus
-    assert bas.pack_slaves() == [app.label_version, frame_dossier]
-    assert frame_dossier.pack_info()["side"] == "bottom"
-    assert app.frame_apercu.grid_info()["column"] == bas.grid_info()["column"] == 2
-    assert app.frame_apercu.grid_info()["row"] == 0 and bas.grid_info()["row"] == 1
+    assert app.frame_apercu.grid_info()["column"] == frame_dossier.grid_info()["column"] == 2
+    assert app.frame_apercu.grid_info()["row"] == 0 and frame_dossier.grid_info()["row"] == 1
+    assert "s" in frame_dossier.grid_info()["sticky"]
+
+
+# Le choix du thème est en bas, sous la colonne des cartes, sous les messages
+def test_choix_du_theme_sous_les_cartes(creer_app):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    bas = app.combo_themes.master.master
+    assert app.label_message.master == bas
+    assert bas.pack_slaves() == [app.combo_themes.master, app.label_message]
+    assert app.combo_themes.master.pack_info()["side"] == "bottom"
+    info = bas.grid_info()
+    assert (info["row"], info["column"]) == (1, app.frame_fiches.grid_info()["column"])
+    assert "s" in info["sticky"]
 
 
 # Un chemin long passe à la ligne : la colonne garde la largeur de l'aperçu
@@ -707,11 +713,11 @@ def test_chemin_long_n_elargit_pas_la_colonne(root, tmp_path):
     long = tmp_path / ("Un dossier au nom très long " * 6).strip()
     app = affichage.Application(root, str(long))
     root.update_idletasks()
-    assert app.label_version.master.winfo_reqwidth() <= app.frame_apercu.winfo_reqwidth()
+    assert app.label_dossier.master.master.winfo_reqwidth() <= app.frame_apercu.winfo_reqwidth()
 
 
 # Le logo est en bas de la colonne des terrains, qui descend jusqu'au bas de la ligne
-# du dossier de DCS et de la version : son bas est au niveau de la version
+# du dossier de DCS et du choix du thème : son bas est à leur niveau
 def test_logo_au_niveau_du_dossier(creer_app):
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
     cadre = app.label_logo.master
@@ -720,19 +726,18 @@ def test_logo_au_niveau_du_dossier(creer_app):
     assert app.arbre_terrains.master.master.master == colonne
     info = colonne.grid_info()
     assert (info["row"], info["column"], info["rowspan"]) == (0, 0, 2)
-    assert "s" in info["sticky"] and "s" in app.label_version.master.grid_info()["sticky"]
+    assert "s" in info["sticky"]
 
 
-# La liste des terrains montre LIGNES_TERRAINS lignes, sans s'étirer : le logo remonte
-def test_liste_des_terrains_sur_quinze_lignes(creer_app):
+# La liste des terrains montre au moins LIGNES_TERRAINS lignes, et s'étire jusqu'au logo
+def test_liste_des_terrains_jusqu_au_logo(creer_app):
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
     assert affichage.LIGNES_TERRAINS == 15
     assert int(app.arbre_terrains.cget("height")) == 15
     cadre_terrains = app.arbre_terrains.master.master
-    assert app.arbre_terrains.pack_info()["fill"] == "x"
-    for widget in (app.arbre_terrains.master, cadre_terrains):
-        assert not int(widget.pack_info()["expand"])
-        assert widget.pack_info()["fill"] == "x"
+    for widget in (app.arbre_terrains, app.arbre_terrains.master, cadre_terrains):
+        assert int(widget.pack_info()["expand"])
+        assert widget.pack_info()["fill"] == "both"
 
 
 # La liste des cartes des mods montre 5 lignes, sans s'étirer ; les deux autres s'étirent
