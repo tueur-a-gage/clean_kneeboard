@@ -27,7 +27,7 @@ La liste **Thème**, en haut à droite, change les couleurs de la fenêtre et le
 | Escadron | Avion | Couleurs | Thèmes |
 |---|---|---|---|
 | VFA-103 | F/A-18C | noir et jaune | Dark, Light |
-| GCM (13F et 433) | F/A-18C et Mirage 2000C | bleu, blanc, rouge | Light |
+| GCM (13F et 433) | F/A-18C et Mirage 2000C | bleu, blanc, rouge | Dark, Light |
 | 1vSQN | F-16C | jaune et rouge | Dark, Light |
 | 4th MEG | AV-8B | rouge et gris | Dark, Light |
 | 75th vFS | A-10C | rouge et noir | Dark, Light |

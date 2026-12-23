@@ -23,7 +23,7 @@ def test_themes_proposes():
     assert list(themes.THEMES) == [
         "Windows Light", "Windows Dark",
         "VFA-103 Dark", "VFA-103 Light",
-        "GCM Light",
+        "GCM Dark", "GCM Light",
         "1vSQN Dark", "1vSQN Light",
         "4th MEG Dark", "4th MEG Light",
         "75th vFS Dark", "75th vFS Light",

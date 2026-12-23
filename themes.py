@@ -45,7 +45,20 @@ VFA_103_LIGHT = {
     "erreur": "#b3261e",
 }
 
-# Palette GCM : bleu #000099, blanc et rouge #c80000 du logo
+# Palettes GCM : bleu #000099, blanc et rouge #c80000 du logo
+GCM_DARK = {
+    "fond": "#0b1030",
+    "surface": "#151b47",
+    "texte": "#f5f5f5",
+    "titre": "#ffffff",
+    "bouton": "#c80000",
+    "texte_bouton": "#ffffff",
+    "bouton_actif": "#a00000",
+    "selection": "#3d5afe",
+    "texte_selection": "#ffffff",
+    "succes": "#6ccb5f",
+    "erreur": "#ff8a8a",
+}
 GCM_LIGHT = {
     "fond": "#f7f8fc",
     "surface": "#ffffff",
@@ -60,19 +73,20 @@ GCM_LIGHT = {
     "erreur": "#c80000",
 }
 
-# Palettes 1vSQN : jaune #ecdc2a et rouge #fa000f du logo, sur noir
+# Palettes 1vSQN : jaune #ecdc2a et rouge #fa000f du logo ; le Dark prend le vert sombre
+# du chardon, et des boutons rouges, pour ne pas ressembler au VFA-103 Dark
 SQN_1_DARK = {
-    "fond": "#121212",
-    "surface": "#1e1e1e",
-    "texte": "#fbfbfb",
+    "fond": "#151d12",
+    "surface": "#1f2a1b",
+    "texte": "#f5f5f0",
     "titre": "#ecdc2a",
-    "bouton": "#ecdc2a",
-    "texte_bouton": "#000000",
-    "bouton_actif": "#c9bb1f",
-    "selection": "#d0000c",
-    "texte_selection": "#ffffff",
+    "bouton": "#d0000c",
+    "texte_bouton": "#ffffff",
+    "bouton_actif": "#a8000a",
+    "selection": "#ecdc2a",
+    "texte_selection": "#000000",
     "succes": "#ecdc2a",
-    "erreur": "#ff6b5b",
+    "erreur": "#ff8a7a",
 }
 SQN_1_LIGHT = {
     "fond": "#fbfbf3",
@@ -136,8 +150,8 @@ FS_75_LIGHT = {
     "texte": "#000000",
     "titre": "#c30101",
     "bouton": "#0f1013",
-    "texte_bouton": "#ff3b3b",
-    "bouton_actif": "#000000",
+    "texte_bouton": "#ffffff",
+    "bouton_actif": "#2a2b30",
     "selection": "#c30101",
     "texte_selection": "#ffffff",
     "succes": "#3d6b12",
@@ -237,7 +251,7 @@ class Theme:
 # « <nom> Dark » et « <nom> Light ».
 ESCADRONS = (
     Escadron("VFA-103", "F/A-18C", "VFA-103.png", dark=VFA_103_DARK, light=VFA_103_LIGHT),
-    Escadron("GCM", "F/A-18C et Mirage 2000C (13F et 433)", "GCM.png", light=GCM_LIGHT),
+    Escadron("GCM", "F/A-18C et Mirage 2000C (13F et 433)", "GCM.png", dark=GCM_DARK, light=GCM_LIGHT),
     Escadron("1vSQN", "F-16C", "1vSQN.png", dark=SQN_1_DARK, light=SQN_1_LIGHT),
     Escadron("4th MEG", "AV-8B", "4thMEG.png", dark=MEG_4_DARK, light=MEG_4_LIGHT),
     Escadron("75th vFS", "A-10C", "75THvFS.png", dark=FS_75_DARK, light=FS_75_LIGHT),
