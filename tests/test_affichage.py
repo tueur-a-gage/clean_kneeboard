@@ -44,17 +44,32 @@ def sans_confirmation(monkeypatch):
                         lambda *args, **kwargs: pytest.fail("confirmation demandée"))
 
 
+# Dossier d'installation de DCS des tests, et son dossier des terrains
 @pytest.fixture
-def creer_app(root, tmp_path, monkeypatch):
-    def creer(*fichiers, terrains):
+def dcs(tmp_path):
+    return tmp_path / "DCS World"
+
+
+@pytest.fixture
+def terrains(dcs):
+    dossier = dcs / "Mods" / "terrains"
+    dossier.mkdir(parents=True)
+    return dossier
+
+
+@pytest.fixture
+def creer_app(root, dcs, terrains, monkeypatch):
+    def creer(*fichiers, terrains=()):
         for fichier in fichiers:
-            chemin = tmp_path / fichier
+            chemin = dossier_terrains / fichier
             chemin.parent.mkdir(parents=True, exist_ok=True)
             chemin.write_text(fichier)
         for terrain in terrains:
-            (tmp_path / terrain).mkdir(exist_ok=True)
+            (dossier_terrains / terrain).mkdir(exist_ok=True)
         monkeypatch.setattr(affichage, "lister_terrains", lambda base_dir: list(terrains))
-        return affichage.Application(root, str(tmp_path))
+        return affichage.Application(root, str(dcs))
+
+    dossier_terrains = terrains
 
     return creer
 
@@ -92,16 +107,16 @@ def test_listes_du_terrain_selectionne_quand_le_filtre_en_change(creer_app):
     assert etat(app) == ("B", ("b.png",), ())
 
 
-def test_la_suppression_porte_sur_les_fichiers_affiches(creer_app, tmp_path):
+def test_la_suppression_porte_sur_les_fichiers_affiches(creer_app, terrains):
     app = creer_app("A/Kneeboard/a.png", "B/Kneeboard/b.png", "B/Kneeboard_origin/b0.png", terrains=["A", "B"])
     app.supprimer_tous_les_fichiers()
-    assert not (tmp_path / "A/Kneeboard/a.png").exists()
-    assert (tmp_path / "B/Kneeboard/b.png").exists()
+    assert not (terrains / "A/Kneeboard/a.png").exists()
+    assert (terrains / "B/Kneeboard/b.png").exists()
 
 
-def test_aucun_terrain_a_afficher(creer_app, tmp_path):
+def test_aucun_terrain_a_afficher(creer_app, terrains):
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
-    (tmp_path / "A/Kneeboard/a.png").unlink()
+    (terrains / "A/Kneeboard/a.png").unlink()
     app.mettre_a_jour_listes()
     assert etat(app) == ("", (), ())
     assert choix(app) == ()
@@ -111,23 +126,45 @@ def test_dossier_introuvable_au_demarrage(root, tmp_path):
     app = affichage.Application(root, str(tmp_path / "absent"))
     assert etat(app) == ("", (), ())
     assert "Dossier introuvable" in app.label_message.cget("text")
+    assert app.label_etat_dossier.cget("text") == "✖ Dossier introuvable"
+    assert not app.dossier_valide
 
 
-def test_changer_de_dossier(root, tmp_path, monkeypatch):
+# Un dossier qui existe mais n'est pas une installation de DCS
+def test_dossier_sans_mods_terrains(root, tmp_path):
+    app = affichage.Application(root, str(tmp_path))
+    assert app.label_etat_dossier.cget("text") == "✖ Mods\\terrains introuvable : ce n'est pas un dossier DCS"
+    assert "Pas de dossier Mods\\terrains" in app.label_message.cget("text")
+    assert not app.dossier_valide
+
+
+def test_dossier_dcs_valide(creer_app, dcs, terrains):
+    app = creer_app("A/Kneeboard/a.png", "B/Kneeboard/b.png", terrains=["A", "B"])
+    assert app.base_dir == str(terrains)
+    assert app.label_dossier.cget("text") == str(dcs)
+    assert app.label_etat_dossier.cget("text") == "✔ 2 terrains trouvés"
+    assert app.dossier_valide
+
+
+# L'utilisateur choisit le dossier de DCS, ou par erreur Mods ou Mods\terrains :
+# c'est le dossier de DCS qui est retenu et mémorisé
+@pytest.mark.parametrize("choisi", ["", "Mods", "Mods/terrains"])
+def test_changer_de_dossier(root, tmp_path, monkeypatch, choisi):
     monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
     installation = tmp_path / "DCS World"
     (installation / "Mods" / "terrains" / "Syria" / "Kneeboard").mkdir(parents=True)
     (installation / "Mods" / "terrains" / "Syria" / "Kneeboard" / "s.png").write_text("s")
     app = affichage.Application(root, str(tmp_path / "absent"))
 
-    monkeypatch.setattr(affichage.filedialog, "askdirectory", lambda **kwargs: str(installation))
+    monkeypatch.setattr(affichage.filedialog, "askdirectory", lambda **kwargs: str(installation / choisi))
     app.choisir_dossier()
 
-    terrains = str(installation / "Mods" / "terrains")
-    assert app.base_dir == terrains
-    assert app.label_dossier.cget("text") == terrains
+    assert app.dossier_dcs == str(installation)
+    assert app.base_dir == str(installation / "Mods" / "terrains")
+    assert app.label_dossier.cget("text") == str(installation)
+    assert app.label_etat_dossier.cget("text") == "✔ 1 terrain trouvé"
     assert etat(app) == ("Syria", ("s.png",), ())
-    assert affichage.charger_dossier() == terrains
+    assert affichage.charger_dossier() == str(installation)
 
 
 def test_choix_de_dossier_annule(root, tmp_path, monkeypatch):
@@ -135,13 +172,42 @@ def test_choix_de_dossier_annule(root, tmp_path, monkeypatch):
     app = affichage.Application(root, str(tmp_path / "absent"))
     monkeypatch.setattr(affichage.filedialog, "askdirectory", lambda **kwargs: "")
     app.choisir_dossier()
-    assert app.base_dir == str(tmp_path / "absent")
+    assert app.dossier_dcs == str(tmp_path / "absent")
     assert not (tmp_path / "appdata").exists()
 
 
-def test_dossier_sans_terrain(root, tmp_path):
-    app = affichage.Application(root, str(tmp_path))
+def test_dossier_sans_terrain(root, terrains, dcs):
+    app = affichage.Application(root, str(dcs))
     assert "Aucun terrain dans" in app.label_message.cget("text")
+    assert app.label_etat_dossier.cget("text") == "✔ 0 terrain trouvé"
+
+
+def test_titre(creer_app):
+    app = creer_app()
+    assert app.root.title() == "Gestion des kneeboards de terrain"
+    assert app.label_titre.cget("text") == "Gestion des kneeboards de terrain"
+
+
+@pytest.mark.parametrize("version, texte", [("1.3.0", "v1.3.0"), ("dev", "version de développement")])
+def test_numero_de_version(root, tmp_path, monkeypatch, version, texte):
+    monkeypatch.setattr(affichage, "VERSION", version)
+    app = affichage.Application(root, str(tmp_path))
+    assert app.label_version.cget("text") == texte
+    # En bas à droite : dans le dernier cadre de la fenêtre, à droite du message
+    bas = app.label_version.master
+    assert app.root.pack_slaves()[-1] == bas
+    assert app.label_version.pack_info()["side"] == "right"
+    assert app.label_message.master == bas
+
+
+def test_couleur_de_l_etat_du_dossier_selon_le_theme(root, tmp_path, creer_app):
+    app = creer_app()
+    app.appliquer_theme("VFA-103 Dark")
+    assert couleur(app.label_etat_dossier, "foreground") == palette("VFA-103 Dark")["succes"]
+    app.changer_dossier(str(tmp_path / "absent"))
+    assert couleur(app.label_etat_dossier, "foreground") == palette("VFA-103 Dark")["erreur"]
+    app.appliquer_theme("VFA-103 Light")
+    assert couleur(app.label_etat_dossier, "foreground") == palette("VFA-103 Light")["erreur"]
 
 
 def creer_image(chemin, taille):
@@ -154,20 +220,20 @@ def test_apercu_garde_les_proportions():
     assert affichage.redimensionner_apercu(image).size == (385, 770)
 
 
-def test_cadre_d_apercu_garde_sa_taille(creer_app, tmp_path, root):
+def test_cadre_d_apercu_garde_sa_taille(creer_app, terrains, root):
     app = creer_app("A/Kneeboard/notes.txt", terrains=["A"])
     root.update_idletasks()
     taille = (app.frame_apercu.winfo_reqwidth(), app.frame_apercu.winfo_reqheight())
-    app.afficher_apercu_fichier(str(tmp_path / "A/Kneeboard/notes.txt"))
+    app.afficher_apercu_fichier(str(terrains / "A/Kneeboard/notes.txt"))
     root.update_idletasks()
     assert (app.frame_apercu.winfo_reqwidth(), app.frame_apercu.winfo_reqheight()) == taille
 
 
 @pytest.mark.parametrize("nom", ["carte.png", "carte.PNG", "carte.jpg", "carte.jpeg"])
-def test_apercu_des_formats_acceptes(creer_app, tmp_path, nom):
+def test_apercu_des_formats_acceptes(creer_app, terrains, nom):
     app = creer_app(terrains=["A"])
-    creer_image(tmp_path / "A/Kneeboard" / nom, (10, 20))
-    app.afficher_apercu_fichier(str(tmp_path / "A/Kneeboard" / nom))
+    creer_image(terrains / "A/Kneeboard" / nom, (10, 20))
+    app.afficher_apercu_fichier(str(terrains / "A/Kneeboard" / nom))
     assert app.apercu_img is not None
 
 
@@ -183,10 +249,10 @@ def selectionner(app, listbox, index):
 
 
 # L'aperçu montre le fichier sélectionné : une seule liste a une sélection à la fois
-def test_selectionner_dans_une_liste_vide_l_autre(creer_app, tmp_path):
+def test_selectionner_dans_une_liste_vide_l_autre(creer_app, terrains):
     app = creer_app(terrains=["A"])
-    creer_image(tmp_path / "A/Kneeboard/a.png", (10, 20))
-    creer_image(tmp_path / "A/Kneeboard_origin/o.png", (20, 10))
+    creer_image(terrains / "A/Kneeboard/a.png", (10, 20))
+    creer_image(terrains / "A/Kneeboard_origin/o.png", (20, 10))
     app.mettre_a_jour_listes()
     gauche, droite = app.listbox_fichiers_a_supprimer, app.listbox_fichiers_a_restaurer
 
@@ -213,35 +279,35 @@ def test_la_selection_ne_depend_pas_du_presse_papiers(creer_app, root):
     assert app.listbox_fichiers_a_supprimer.curselection() == (0,)
 
 
-def test_fichier_restaure_quitte_la_liste_de_droite(creer_app, tmp_path):
+def test_fichier_restaure_quitte_la_liste_de_droite(creer_app, terrains):
     app = creer_app("A/Kneeboard_origin/a.png", "A/Kneeboard_origin/b.png", terrains=["A"])
     selectionner(app, app.listbox_fichiers_a_restaurer, 0)
     app.restaurer_fichier_selectionne()
     assert etat(app) == ("A", ("a.png",), ("b.png",))
 
 
-def test_supprimer_la_selection(creer_app, tmp_path):
+def test_supprimer_la_selection(creer_app, terrains):
     app = creer_app("A/Kneeboard/04_AD_Day_x.png", "A/Kneeboard/a.png", "A/Kneeboard/b.png", "A/Kneeboard/c.png",
                     terrains=["A"])
     app.listbox_fichiers_a_supprimer.selection_set(0)
     app.listbox_fichiers_a_supprimer.selection_set(2)
     app.supprimer_selection()
-    assert sorted(p.name for p in (tmp_path / "A/Kneeboard").iterdir()) == ["04_AD_Day_x.png", "b.png"]
-    assert sorted(p.name for p in (tmp_path / "A/Kneeboard_origin").iterdir()) == ["a.png", "c.png"]
+    assert sorted(p.name for p in (terrains / "A/Kneeboard").iterdir()) == ["04_AD_Day_x.png", "b.png"]
+    assert sorted(p.name for p in (terrains / "A/Kneeboard_origin").iterdir()) == ["a.png", "c.png"]
     assert etat(app) == ("A", ("b.png",), ("a.png", "c.png"))
 
 
-def test_supprimer_la_selection_sans_selection(creer_app, tmp_path):
+def test_supprimer_la_selection_sans_selection(creer_app, terrains):
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
     app.supprimer_selection()
-    assert (tmp_path / "A/Kneeboard/a.png").exists()
+    assert (terrains / "A/Kneeboard/a.png").exists()
 
 
-def test_tout_restaurer(creer_app, tmp_path):
+def test_tout_restaurer(creer_app, terrains):
     app = creer_app("A/Kneeboard/04_AD_Day_x.png", "A/Kneeboard_origin/a.png", "A/Kneeboard_origin/b.png",
                     terrains=["A"])
     app.restaurer_tous_les_fichiers()
-    assert sorted(p.name for p in (tmp_path / "A/Kneeboard").iterdir()) == ["04_AD_Day_x.png", "a.png", "b.png"]
+    assert sorted(p.name for p in (terrains / "A/Kneeboard").iterdir()) == ["04_AD_Day_x.png", "a.png", "b.png"]
     assert "2 fichier(s) restauré(s)" in app.label_message.cget("text")
 
 def couleur(widget, option):
@@ -290,10 +356,10 @@ def test_logo_tient_dans_son_cadre(creer_app, nom):
     assert app.logo_img.height() <= 112
 
 
-def test_theme_applique_aux_widgets_crees_ensuite(creer_app, tmp_path):
+def test_theme_applique_aux_widgets_crees_ensuite(creer_app, terrains):
     app = creer_app("A/Kneeboard/notes.txt", terrains=["A"])
     app.appliquer_theme("VFA-103 Dark")
-    app.afficher_apercu_fichier(str(tmp_path / "A/Kneeboard/notes.txt"))
+    app.afficher_apercu_fichier(str(terrains / "A/Kneeboard/notes.txt"))
     message = app.frame_apercu.winfo_children()[0]
     assert couleur(message, "background") == palette("VFA-103 Dark")["fond"]
     app.mettre_a_jour_listes()

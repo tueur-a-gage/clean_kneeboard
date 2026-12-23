@@ -1,8 +1,10 @@
 import json
 import os
 
-# Dossier proposé tant que l'utilisateur n'en a pas choisi un autre
-DOSSIER_PAR_DEFAUT = r"S:\DCS World\Mods\terrains"
+from metier import dossier_dcs_depuis
+
+# Dossier d'installation de DCS proposé tant que l'utilisateur n'en a pas choisi un autre
+DOSSIER_PAR_DEFAUT = r"S:\DCS World"
 
 # Thème tant que l'utilisateur n'en a pas choisi un autre : couleurs du système
 THEME_PAR_DEFAUT = "Windows Light"
@@ -42,14 +44,20 @@ def charger_texte(cle, defaut):
     return valeur if isinstance(valeur, str) and valeur else defaut
 
 
-# Renvoie le dossier des terrains mémorisé, ou le dossier par défaut
+# Renvoie le dossier de DCS mémorisé, ou le dossier par défaut. Les versions 1.x
+# mémorisaient le dossier Mods\terrains, sous la clé « dossier_terrains » :
+# il est converti en dossier de DCS.
 def charger_dossier():
-    return charger_texte("dossier_terrains", DOSSIER_PAR_DEFAUT)
+    dossier = charger_texte("dossier_dcs", "")
+    if dossier:
+        return dossier
+    ancien = charger_texte("dossier_terrains", "")
+    return dossier_dcs_depuis(ancien) if ancien else DOSSIER_PAR_DEFAUT
 
 
-# Mémorise le dossier des terrains ; lève OSError en cas d'échec
+# Mémorise le dossier de DCS ; lève OSError en cas d'échec
 def enregistrer_dossier(dossier):
-    enregistrer_config("dossier_terrains", dossier)
+    enregistrer_config("dossier_dcs", dossier)
 
 
 # Renvoie le nom du thème mémorisé, ou le thème par défaut

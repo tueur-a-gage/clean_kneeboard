@@ -118,10 +118,21 @@ def test_lister_terrains_tries_sans_les_fichiers(tmp_path):
     assert metier.lister_terrains(str(tmp_path)) == ["caucasus", "Nevada", "Syria"]
 
 
-def test_dossier_installation_dcs_mene_a_mods_terrains(tmp_path):
-    (tmp_path / "Mods" / "terrains").mkdir(parents=True)
-    assert metier.trouver_dossier_terrains(str(tmp_path)) == str(tmp_path / "Mods" / "terrains")
-    assert metier.trouver_dossier_terrains(str(tmp_path / "Mods")) == str(tmp_path / "Mods")
+def test_dossier_des_terrains_de_dcs(tmp_path):
+    assert metier.dossier_terrains(str(tmp_path)) == str(tmp_path / "Mods" / "terrains")
+
+
+@pytest.mark.parametrize("dossier, dossier_dcs", [
+    (r"S:\DCS World", r"S:\DCS World"),
+    (r"S:\DCS World\Mods\terrains", r"S:\DCS World"),
+    (r"S:\DCS World\Mods", r"S:\DCS World"),
+    (r"S:\DCS World\MODS\Terrains\\", r"S:\DCS World"),
+    ("/mnt/s/DCS World/Mods/terrains/", "/mnt/s/DCS World"),
+    (r"S:\DCS World\Mods\aircraft", r"S:\DCS World\Mods\aircraft"),
+    (r"S:\Mods terrains", r"S:\Mods terrains"),
+])
+def test_dossier_dcs_depuis(dossier, dossier_dcs):
+    assert metier.dossier_dcs_depuis(dossier) == dossier_dcs
 
 
 # os.listdir ne trie pas : sous Linux, l'ordre dépend du système de fichiers
