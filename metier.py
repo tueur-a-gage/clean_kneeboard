@@ -199,7 +199,10 @@ def lister_terrains(base_dir):
 SOUS_DOSSIER_TERRAINS = ("Mods", "terrains")
 
 
+# Chaîne vide si le dossier de DCS n'est pas connu
 def dossier_terrains(dossier_dcs):
+    if not dossier_dcs:
+        return ""
     return os.path.join(dossier_dcs, *SOUS_DOSSIER_TERRAINS)
 
 

@@ -470,6 +470,8 @@ class Application:
         self.bouton_restaurer_tout.config(state=etat(any(c.retirees for c in self.compteurs.values())))
 
     def message_aucun_terrain(self):
+        if not self.dossier_dcs:
+            return "Dossier de DCS World non trouvé.\nCliquez sur « Changer de dossier… » pour le choisir."
         if not os.path.isdir(self.dossier_dcs):
             return f"Dossier introuvable : {self.dossier_dcs}\nCliquez sur « Changer de dossier… »."
         if not os.path.isdir(self.base_dir):
@@ -479,6 +481,16 @@ class Application:
             return f"Aucun terrain dans {self.base_dir}"
         return (f"Aucun terrain avec des kneeboards dans {self.base_dir}\n"
                 "Vérifiez le dossier ou décochez « Masquer les terrains sans rien à gérer ».")
+
+    # À l'ouverture, sans dossier utilisable : le demander. Si aucun dossier n'est mémorisé
+    # ni trouvé dans le registre, une erreur explique d'abord pourquoi.
+    def demander_dossier(self):
+        if not self.dossier_dcs:
+            messagebox.showerror("Dossier de DCS World non trouvé",
+                                 "L'installation de DCS World n'a pas été trouvée sur ce PC.\n\n"
+                                 "Choisissez vous-même son dossier d'installation, celui qui contient Mods\\terrains.",
+                                 parent=self.root)
+        self.choisir_dossier()
 
     # Demande le dossier d'installation de DCS et le mémorise. Si l'utilisateur choisit
     # Mods ou Mods\terrains, c'est le dossier de DCS au-dessus qui est retenu.
@@ -507,6 +519,8 @@ class Application:
 
     # Vérifie le dossier de DCS : renvoie le texte affiché à côté du chemin, et s'il est valide
     def etat_dossier(self):
+        if not self.dossier_dcs:
+            return "✖ Aucun dossier choisi", False
         if not os.path.isdir(self.dossier_dcs):
             return "✖ Dossier introuvable", False
         if not os.path.isdir(self.base_dir):
@@ -789,6 +803,6 @@ if __name__ == "__main__":
 
     # Dossier absent : le demander dès l'ouverture de la fenêtre
     if not os.path.isdir(app.base_dir):
-        root.after(200, app.choisir_dossier)
+        root.after(200, app.demander_dossier)
 
     root.mainloop()

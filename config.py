@@ -5,9 +5,6 @@ from datetime import datetime
 from detection import detecter_dossier_dcs
 from metier import dossier_dcs_depuis
 
-# Dossier d'installation de DCS proposé si l'utilisateur n'en a pas choisi et qu'aucun n'est détecté
-DOSSIER_PAR_DEFAUT = r"S:\DCS World"
-
 # Thème tant que l'utilisateur n'en a pas choisi un autre : couleurs du système
 THEME_PAR_DEFAUT = "Windows Light"
 
@@ -64,7 +61,8 @@ def charger_texte(cle, defaut):
 
 
 # Renvoie le dossier de DCS mémorisé, sinon celui trouvé dans le registre de Windows,
-# sinon le dossier par défaut. Un dossier choisi par l'utilisateur n'est jamais remplacé. Les versions 1.x
+# sinon une chaîne vide : c'est alors à l'utilisateur de le choisir. Un dossier choisi
+# par l'utilisateur n'est jamais remplacé. Les versions 1.x
 # mémorisaient le dossier Mods\terrains, sous la clé « dossier_terrains » :
 # il est converti en dossier de DCS.
 def charger_dossier():
@@ -72,7 +70,7 @@ def charger_dossier():
     if dossier:
         return dossier
     ancien = charger_texte("dossier_terrains", "")
-    return dossier_dcs_depuis(ancien) if ancien else detecter_dossier_dcs() or DOSSIER_PAR_DEFAUT
+    return dossier_dcs_depuis(ancien) if ancien else detecter_dossier_dcs()
 
 
 # Mémorise le dossier de DCS ; lève OSError en cas d'échec
