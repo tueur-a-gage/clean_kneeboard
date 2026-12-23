@@ -8,6 +8,7 @@ from metier import (
     D_ORIGINE,
     DOSSIER_KNEEBOARD,
     DOSSIER_SAUVEGARDE,
+    ILLISIBLE,
     NETTOYE,
     PARTIEL,
     RIEN_A_GERER,
@@ -43,7 +44,8 @@ EXTENSIONS_IMAGES = (".png", ".jpg", ".jpeg")
 # Statuts des terrains : dans l'ordre des totaux, avec leur nom au pluriel.
 # Leur icône est dessinée par dessiner_icone : les symboles ✔ ● ◐ – de la police
 # sont trop petits sous Windows.
-LIBELLES = {NETTOYE: "Nettoyés", D_ORIGINE: "D'origine", PARTIEL: "Partiels", RIEN_A_GERER: "Rien à gérer"}
+LIBELLES = {NETTOYE: "Nettoyés", D_ORIGINE: "D'origine", PARTIEL: "Partiels", RIEN_A_GERER: "Rien à gérer",
+            ILLISIBLE: "Illisibles"}
 TAILLE_ICONE = 18
 # Hauteur d'une ligne de la liste des terrains, pour que l'icône y tienne
 HAUTEUR_LIGNE = 26
@@ -66,7 +68,7 @@ def redimensionner_apercu(image):
 
 
 # Icône d'un statut, dans la couleur donnée (r, v, b) : coche, disque plein,
-# disque à moitié plein, tiret. Dessinée 4 fois plus grande puis réduite, pour des bords lisses.
+# disque à moitié plein, tiret, croix. Dessinée 4 fois plus grande puis réduite, pour des bords lisses.
 def dessiner_icone(statut, couleur):
     grand = TAILLE_ICONE * 4
     image = Image.new("RGBA", (grand, grand), (0, 0, 0, 0))
@@ -80,6 +82,9 @@ def dessiner_icone(statut, couleur):
     elif statut == PARTIEL:
         dessin.ellipse(disque, outline=couleur, width=int(grand * 0.08))
         dessin.pieslice(disque, 90, 270, fill=couleur)
+    elif statut == ILLISIBLE:
+        for y1, y2 in ((0.2, 0.8), (0.8, 0.2)):
+            dessin.line([(grand * 0.2, grand * y1), (grand * 0.8, grand * y2)], fill=couleur, width=int(grand * 0.15))
     else:
         dessin.line([(grand * 0.2, grand * 0.5), (grand * 0.8, grand * 0.5)], fill=couleur, width=int(grand * 0.1))
     return image.resize((TAILLE_ICONE, TAILLE_ICONE), Image.LANCZOS)
@@ -382,10 +387,15 @@ class Application:
         self.terrain_affiche = terrain
 
         presentes, retirees, mods = [], [], []
+        erreur = ""
         if terrain:
-            presentes = lister_fichiers_a_supprimer(self.base_dir, terrain)
-            retirees = lister_fichiers_a_restaurer(self.base_dir, terrain)
-            mods = lister_fichiers_conserves(self.base_dir, terrain)
+            try:
+                presentes = lister_fichiers_a_supprimer(self.base_dir, terrain)
+                retirees = lister_fichiers_a_restaurer(self.base_dir, terrain)
+                mods = lister_fichiers_conserves(self.base_dir, terrain)
+            except OSError as e:
+                presentes, retirees, mods = [], [], []
+                erreur = f"Lecture de {terrain} impossible : {e}"
         for liste, fichiers in ((self.listbox_fichiers_a_supprimer, presentes),
                                 (self.listbox_fichiers_a_restaurer, retirees), (self.listbox_mods, mods)):
             liste.delete(0, tk.END)
@@ -398,7 +408,7 @@ class Application:
         self.mettre_a_jour_boutons()
 
         if terrain:
-            self.afficher_message("")
+            self.afficher_message(erreur, erreur=bool(erreur))
         else:
             self.afficher_message(self.message_aucun_terrain(), erreur=True)
 
@@ -461,7 +471,7 @@ class Application:
         texte = f"✔ {len(self.terrains)} terrain{pluriel} trouvé{pluriel}"
         if self.terrains:
             # Terrains avec des cartes de DCS, présentes ou retirées
-            avec_cartes = sum(compter(self.base_dir, t).statut != RIEN_A_GERER for t in self.terrains)
+            avec_cartes = sum(compter(self.base_dir, t).statut not in (RIEN_A_GERER, ILLISIBLE) for t in self.terrains)
             texte += f", {avec_cartes or 'aucun'} avec des cartes"
         return texte, True
 
@@ -487,9 +497,14 @@ class Application:
         for t in terrains:
             c = self.compteurs[t]
             arbre.item(t, text=f" {t}", image=self.icones.get(c.statut, ""), tags=(c.statut,),
-                       values=(c.presentes, c.retirees, c.mods))
+                       values=("?", "?", "?") if c.erreur else (c.presentes, c.retirees, c.mods))
         for statut, nombre in totaux(self.compteurs).items():
             self.labels_totaux[statut].config(text=f"{LIBELLES[statut]} : {nombre}", image=self.icones.get(statut, ""))
+        # Cas rare : le total des terrains illisibles n'est affiché que s'il y en a
+        if any(c.erreur for c in self.compteurs.values()):
+            self.labels_totaux[ILLISIBLE].grid()
+        else:
+            self.labels_totaux[ILLISIBLE].grid_remove()
 
         if terrain not in terrains:
             terrain = terrains[0] if terrains else ""
@@ -645,11 +660,12 @@ class Application:
         self.afficher_logo(THEMES[nom].logo)
         self.dessiner_icones()
 
-    # Icônes des statuts : la coche dans la couleur de réussite, les autres dans celle du texte
+    # Icônes des statuts : la coche dans la couleur de réussite, la croix dans celle des erreurs,
+    # les autres dans celle du texte
     def dessiner_icones(self):
         palette = self.palette()
         for statut in LIBELLES:
-            couleur = palette["succes" if statut == NETTOYE else "texte"]
+            couleur = palette[{NETTOYE: "succes", ILLISIBLE: "erreur"}.get(statut, "texte")]
             rvb = tuple(c // 257 for c in self.root.winfo_rgb(couleur))
             self.icones[statut] = ImageTk.PhotoImage(dessiner_icone(statut, rvb))
         for terrain in self.arbre_terrains.get_children():

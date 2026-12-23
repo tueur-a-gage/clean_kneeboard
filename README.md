@@ -22,6 +22,7 @@ La fenêtre a trois colonnes.
 | ● D'origine | des cartes de DCS présentes, aucune retirée |
 | ◐ Partiel | des cartes de DCS présentes, d'autres retirées |
 | – Rien à gérer | aucune carte de DCS, ni présente ni retirée |
+| ✖ Illisible | un dossier du terrain ne peut pas être lu ; les autres terrains restent utilisables |
 
 Sous la liste, le nombre de terrains de chaque statut. **Masquer les terrains sans rien à gérer** cache les terrains « – ». Puis deux boutons agissent sur tous les terrains :
 
@@ -62,9 +63,9 @@ Le choix est mémorisé dans `config.json`, avec le dossier de DCS.
 
 ## Le dossier `Kneeboard_origin`
 
-Chaque terrain a un dossier `Kneeboard`, que DCS lit, et un dossier `Kneeboard_origin`, créé par l'application à côté du premier. Avant d'être supprimée de `Kneeboard`, une fiche est copiée dans `Kneeboard_origin`. C'est la seule copie des fiches d'origine de DCS : il ne faut pas supprimer ce dossier.
+Chaque terrain a un dossier `Kneeboard`, que DCS lit, et un dossier `Kneeboard_origin`, créé par l'application à côté du premier. Avant d'être supprimée de `Kneeboard`, une fiche est copiée dans `Kneeboard_origin`, et la copie est vérifiée identique. C'est la seule copie des fiches d'origine de DCS : il ne faut pas supprimer ce dossier.
 
-Restaurer une fiche la déplace dans l'autre sens : elle est copiée dans `Kneeboard`, puis, une fois la copie vérifiée identique, sa sauvegarde est supprimée de `Kneeboard_origin`. Quand ce dossier est vide, il est supprimé. Si la sauvegarde ne peut pas être supprimée, la fiche reste restaurée et l'échec est signalé.
+Restaurer une fiche la déplace dans l'autre sens : elle est copiée dans `Kneeboard`, puis, une fois la copie vérifiée identique, sa sauvegarde est supprimée de `Kneeboard_origin`. Quand ce dossier est vide, il est supprimé. Si la sauvegarde ne peut pas être supprimée, la fiche reste restaurée et l'échec est signalé. Si une fiche différente du même nom est déjà dans `Kneeboard`, elle n'est pas remplacée : la sauvegarde est conservée et l'échec est signalé.
 
 Une sauvegarde n'est jamais écrasée. Si une fiche du même nom, mais au contenu différent, est déjà sauvegardée, la nouvelle copie prend un autre nom, par exemple `carte (2).png`.
 
