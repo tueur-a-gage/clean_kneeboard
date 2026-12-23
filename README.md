@@ -8,9 +8,9 @@ Un mod manager peut ajouter dans DCS des kneeboards qui remplacent ceux des terr
 
 Lancer `CleanKneeboard.exe`, téléchargé depuis la page [Releases](../../releases) du dépôt.
 
-On indique le dossier d'installation de DCS, par défaut `S:\DCS World` : l'application y trouve les terrains, dans `Mods\terrains`. S'il n'existe pas, elle demande de le choisir. Il se change ensuite avec **Changer de dossier…**. À côté du chemin, l'application indique le nombre de terrains trouvés, ou que le dossier n'est pas une installation de DCS. Le choix est mémorisé dans `%APPDATA%\CleanKneeboard\config.json` ; un dossier `Mods\terrains` mémorisé par les versions 1.x est converti en dossier de DCS.
+On indique le dossier d'installation de DCS, par défaut `S:\DCS World` : l'application y trouve les terrains, dans `Mods\terrains`. S'il n'existe pas, elle demande de le choisir. Il se change ensuite avec **Changer de dossier…**. Sous le chemin, l'application indique le nombre de terrains trouvés et combien ont des cartes de DCS, présentes ou retirées, par exemple « ✔ 13 terrains trouvés, 7 avec des cartes ». Sinon, elle signale que le dossier n'est pas une installation de DCS. Le choix est mémorisé dans `%APPDATA%\CleanKneeboard\config.json` ; un dossier `Mods\terrains` mémorisé par les versions 1.x est converti en dossier de DCS.
 
-Le numéro de version s'affiche en haut à droite de la fenêtre, sur la ligne du titre.
+Le numéro de version s'affiche en haut à droite de la fenêtre, sur la ligne du titre : « by Tag, version 1.3.0 ».
 
 La fenêtre a trois colonnes.
 
@@ -33,11 +33,11 @@ Sous la liste, le nombre de terrains de chaque statut. **Masquer les terrains sa
 - **▼** retire les cartes sélectionnées, **▼▼** toutes les cartes de DCS du terrain, après les avoir sauvegardées ;
 - **▲** remet les cartes sélectionnées, **▲▲** toutes les cartes retirées du terrain.
 
-**À droite, l'aperçu** de la carte sélectionnée. Sélectionner une carte dans une liste désélectionne les autres. En bas à droite, sous l'aperçu et au niveau du logo, le dossier de DCS, puis le résultat de sa vérification et le bouton **Changer de dossier…**. Les messages s'affichent en bas, sous les cartes, au-dessus du choix du thème.
+**À droite, l'aperçu** de la carte sélectionnée. Sélectionner une carte dans une liste désélectionne les autres. En bas à droite, sous l'aperçu et au niveau du logo, le dossier de DCS, puis le résultat de sa vérification et le bouton **Changer de dossier…**. Les messages s'affichent en bas, sous les cartes.
 
 Les boutons des actions impossibles sont grisés : rien de sélectionné, liste vide, aucun terrain à nettoyer ou à restaurer.
 
-La liste **Thème**, en bas sous les cartes, change les couleurs de la fenêtre et le logo affiché en bas à gauche, sous les terrains :
+La liste **Thème**, en haut, au-dessus de la colonne des cartes, change les couleurs de la fenêtre et le logo affiché en bas à gauche, centré sous les terrains :
 
 - **Windows Light** (couleurs du système, thème par défaut) et **Windows Dark**, avec le logo de la 3rd Wing ;
 - un thème par escadron de la 3rd Wing, à ses couleurs et avec son logo :

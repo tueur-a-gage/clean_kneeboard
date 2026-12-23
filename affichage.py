@@ -55,7 +55,7 @@ LIGNES_MODS = 5
 
 # Numéro de version affiché en bas à droite
 def texte_version():
-    return "version de développement" if VERSION == "dev" else f"v{VERSION}"
+    return "by Tag, " + ("version de développement" if VERSION == "dev" else f"version {VERSION}")
 
 
 # Agrandit ou réduit l'image pour qu'elle tienne dans l'aperçu, sans la déformer
@@ -171,17 +171,25 @@ class Application:
         self.appliquer_theme(theme if theme in THEMES else THEME_PAR_DEFAUT)
 
     def create_widgets(self):
-        # En haut : le titre à gauche, le numéro de version à droite
-        frame_top = tk.Frame(self.root)
-        frame_top.pack(fill=tk.X, padx=10, pady=(10, 0))
-        self.label_titre = tk.Label(frame_top, text=TITRE, font=("Helvetica", 14, "bold"))
-        self.label_titre.pack(side=tk.LEFT)
-        self.label_version = tk.Label(frame_top, text=texte_version(), anchor="e")
-        self.label_version.pack(side=tk.RIGHT, anchor="s")
+        # En haut : le titre à gauche, le choix du thème aligné sur la gauche de la colonne
+        # des cartes, le numéro de version à droite
+        self.frame_top = tk.Frame(self.root)
+        self.frame_top.pack(fill=tk.X, padx=10, pady=(10, 0))
+        self.frame_top.grid_columnconfigure(2, weight=1)
+        self.label_titre = tk.Label(self.frame_top, text=TITRE, font=("Helvetica", 14, "bold"))
+        self.label_titre.grid(row=0, column=0, sticky="w")
+        ligne_theme = tk.Frame(self.frame_top)
+        ligne_theme.grid(row=0, column=1, sticky="w")
+        tk.Label(ligne_theme, text="Thème :").pack(side=tk.LEFT, padx=(0, 5))
+        self.combo_themes = ttk.Combobox(ligne_theme, values=list(THEMES), state="readonly", width=15)
+        self.combo_themes.pack(side=tk.LEFT)
+        self.combo_themes.bind("<<ComboboxSelected>>", self.theme_choisi)
+        self.label_version = tk.Label(self.frame_top, text=texte_version(), anchor="e")
+        self.label_version.grid(row=0, column=2, sticky="e")
 
         # Trois colonnes : les terrains et le logo, les fiches du terrain choisi, l'aperçu.
-        # Sous les fiches, les messages et le choix du thème ; sous l'aperçu, le dossier de DCS.
-        # Le bas du logo est au niveau du choix du thème et du bouton du dossier.
+        # Sous les fiches, les messages ; sous l'aperçu, le dossier de DCS.
+        # Le bas du logo est au niveau du bouton du dossier.
         frame_principal = tk.Frame(self.root)
         frame_principal.pack(padx=10, pady=10, fill=tk.BOTH, expand=True)
         frame_principal.grid_rowconfigure(0, weight=1)
@@ -192,6 +200,7 @@ class Application:
         colonne_gauche.grid(row=0, column=0, rowspan=2, sticky="ns", padx=(0, 10))
         self.creer_colonne_terrains(colonne_gauche)
         self.creer_colonne_fiches(frame_principal)
+        self.frame_fiches.bind("<Configure>", self.aligner_theme, add="+")
 
         # Aperçu à droite : les cartes sont en portrait
         self.frame_apercu = tk.LabelFrame(frame_principal, text="Aperçu du fichier sélectionné")
@@ -202,27 +211,19 @@ class Application:
         self.label_apercu = tk.Label(self.frame_apercu, text="Aucun fichier sélectionné", anchor="center")
         self.label_apercu.place(relx=0.5, rely=0.5, anchor="center")
 
-        # En bas à gauche, sous les terrains : le logo de l'escadron du thème, ou de la 3rd Wing.
+        # En bas à gauche, centré sous les terrains : le logo de l'escadron du thème, ou de la 3rd Wing.
         # Cadre de taille fixe : la fenêtre garde sa hauteur quel que soit le logo.
         frame_logo = tk.Frame(colonne_gauche, width=TAILLE_LOGO[0], height=TAILLE_LOGO[1])
-        frame_logo.pack(side=tk.BOTTOM, anchor="w", pady=(10, 0))
+        frame_logo.pack(side=tk.BOTTOM, pady=(10, 0))
         frame_logo.pack_propagate(False)
         self.label_logo = tk.Label(frame_logo)
         self.label_logo.pack(expand=True)
         self.logo_img = None
         self.logo_affiche = None
 
-        # Au milieu, sous les cartes : le choix du thème en bas, les messages au-dessus
-        frame_bas_milieu = tk.Frame(frame_principal)
-        frame_bas_milieu.grid(row=1, column=1, sticky="sew", padx=(0, 10), pady=(10, 0))
-        ligne_theme = tk.Frame(frame_bas_milieu)
-        ligne_theme.pack(side=tk.BOTTOM, fill=tk.X)
-        tk.Label(ligne_theme, text="Thème :").pack(side=tk.LEFT, padx=(0, 5))
-        self.combo_themes = ttk.Combobox(ligne_theme, values=list(THEMES), state="readonly", width=15)
-        self.combo_themes.pack(side=tk.LEFT)
-        self.combo_themes.bind("<<ComboboxSelected>>", self.theme_choisi)
-        self.label_message = tk.Label(frame_bas_milieu, text="", fg="green", anchor="w", justify="left")
-        self.label_message.pack(side=tk.BOTTOM, fill=tk.X, pady=(0, 5))
+        # Au milieu, sous les cartes : les messages
+        self.label_message = tk.Label(frame_principal, text="", fg="green", anchor="w", justify="left")
+        self.label_message.grid(row=1, column=1, sticky="sew", padx=(0, 10), pady=(10, 0))
 
         # En bas à droite, sous l'aperçu : sur deux lignes, le dossier de DCS,
         # puis le résultat de sa vérification et le bouton pour le changer.
@@ -242,6 +243,12 @@ class Application:
         self.label_etat_dossier = tk.Label(ligne_etat, text="", anchor="w")
         self.label_etat_dossier.pack(side=tk.LEFT, fill=tk.X, expand=True)
         self.dossier_valide = False
+
+    # Place le choix du thème au-dessus de la gauche de la colonne des cartes : la première
+    # colonne de la ligne du haut a la largeur de la colonne des terrains. Les deux lignes
+    # ont la même marge à gauche. Un titre plus large pousse le thème vers la droite.
+    def aligner_theme(self, event=None):
+        self.frame_top.grid_columnconfigure(0, minsize=self.frame_fiches.winfo_x())
 
     # Colonne de gauche : les terrains avec leur statut, les totaux, et les actions
     # sur tous les terrains
@@ -382,7 +389,7 @@ class Application:
         self.frame_fiches.config(text=f"Cartes de {terrain}" if terrain else "Cartes du terrain")
         self.label_presentes.config(text=f"Cartes DCS ({len(presentes)})")
         self.label_retirees.config(text=f"Retirées ({len(retirees)})")
-        self.label_mods.config(text=f"Cartes des mods, conservées ({len(mods)})")
+        self.label_mods.config(text=f"Cartes des mods ({len(mods)})")
         self.mettre_a_jour_boutons()
 
         if terrain:
@@ -446,7 +453,12 @@ class Application:
         if not os.path.isdir(self.base_dir):
             return "✖ Mods\\terrains introuvable : ce n'est pas un dossier DCS", False
         pluriel = "s" if len(self.terrains) > 1 else ""
-        return f"✔ {len(self.terrains)} terrain{pluriel} trouvé{pluriel}", True
+        texte = f"✔ {len(self.terrains)} terrain{pluriel} trouvé{pluriel}"
+        if self.terrains:
+            # Terrains avec des cartes de DCS, présentes ou retirées
+            avec_cartes = sum(compter(self.base_dir, t).statut != RIEN_A_GERER for t in self.terrains)
+            texte += f", {avec_cartes or 'aucun'} avec des cartes"
+        return texte, True
 
     def afficher_etat_dossier(self):
         texte, self.dossier_valide = self.etat_dossier()

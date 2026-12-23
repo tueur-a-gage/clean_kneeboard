@@ -142,8 +142,20 @@ def test_dossier_dcs_valide(creer_app, dcs, terrains):
     app = creer_app("A/Kneeboard/a.png", "B/Kneeboard/b.png", terrains=["A", "B"])
     assert app.base_dir == str(terrains)
     assert app.label_dossier.cget("text") == str(dcs)
-    assert app.label_etat_dossier.cget("text") == "✔ 2 terrains trouvés"
+    assert app.label_etat_dossier.cget("text") == "✔ 2 terrains trouvés, 2 avec des cartes"
     assert app.dossier_valide
+
+
+# Un terrain a des cartes s'il a des cartes de DCS, présentes ou retirées : un terrain
+# qui n'a que des cartes de mods, ou aucune carte, n'en a pas
+@pytest.mark.parametrize("fichiers, texte", [
+    (("A/Kneeboard/a.png", "B/Kneeboard_origin/b.png", "C/Kneeboard/04_AD_Day_c.png"),
+     "✔ 4 terrains trouvés, 2 avec des cartes"),
+    (("C/Kneeboard/04_AD_Day_c.png",), "✔ 4 terrains trouvés, aucun avec des cartes"),
+])
+def test_nombre_de_terrains_avec_des_cartes(creer_app, fichiers, texte):
+    app = creer_app(*fichiers, terrains=["A", "B", "C", "D"])
+    assert app.label_etat_dossier.cget("text") == texte
 
 
 # L'utilisateur choisit le dossier de DCS, ou par erreur Mods ou Mods\terrains :
@@ -162,7 +174,7 @@ def test_changer_de_dossier(root, tmp_path, monkeypatch, choisi):
     assert app.dossier_dcs == str(installation)
     assert app.base_dir == str(installation / "Mods" / "terrains")
     assert app.label_dossier.cget("text") == str(installation)
-    assert app.label_etat_dossier.cget("text") == "✔ 1 terrain trouvé"
+    assert app.label_etat_dossier.cget("text") == "✔ 1 terrain trouvé, 1 avec des cartes"
     assert etat(app) == ("Syria", ("s.png",), ())
     assert affichage.charger_dossier() == str(installation)
 
@@ -188,14 +200,17 @@ def test_titre(creer_app):
     assert app.label_titre.cget("text") == "Gestion des kneeboards de terrain"
 
 
-@pytest.mark.parametrize("version, texte", [("1.3.0", "v1.3.0"), ("dev", "version de développement")])
+@pytest.mark.parametrize("version, texte", [("1.3.0", "by Tag, version 1.3.0"),
+                                             ("dev", "by Tag, version de développement")])
 def test_numero_de_version(root, tmp_path, monkeypatch, version, texte):
     monkeypatch.setattr(affichage, "VERSION", version)
     app = affichage.Application(root, str(tmp_path))
     assert app.label_version.cget("text") == texte
     # En haut à droite, sur la ligne du titre
     assert app.label_version.master == app.label_titre.master == app.root.pack_slaves()[0]
-    assert app.label_version.pack_info()["side"] == "right"
+    info = app.label_version.grid_info()
+    assert info["row"] == 0 and info["sticky"] == "e"
+    assert info["column"] == max(w.grid_info()["column"] for w in app.label_version.master.grid_slaves())
 
 
 def test_couleur_de_l_etat_du_dossier_selon_le_theme(root, tmp_path, creer_app):
@@ -662,10 +677,10 @@ def test_liste_des_cartes_des_mods(creer_app, terrains):
     app = creer_app("A/Kneeboard/a.png", "A/Kneeboard/04_AD_Day_b.png", "A/Kneeboard/04_AD_Day_a.png",
                     "A/Kneeboard_origin/04_AD_Day_c.png", "B/Kneeboard/b.png", terrains=["A", "B"])
     assert app.listbox_mods.get(0, tk.END) == ("04_AD_Day_a.png", "04_AD_Day_b.png")
-    assert app.label_mods.cget("text") == "Cartes des mods, conservées (2)"
+    assert app.label_mods.cget("text") == "Cartes des mods (2)"
     app.choisir_terrain("B")
     assert app.listbox_mods.get(0, tk.END) == ()
-    assert app.label_mods.cget("text") == "Cartes des mods, conservées (0)"
+    assert app.label_mods.cget("text") == "Cartes des mods (0)"
 
 
 # Une carte d'un mod s'affiche dans l'aperçu ; les autres listes sont désélectionnées
@@ -697,15 +712,27 @@ def test_dossier_sous_l_apercu(creer_app):
 
 
 # Le choix du thème est en bas, sous la colonne des cartes, sous les messages
-def test_choix_du_theme_sous_les_cartes(creer_app):
+def test_choix_du_theme_sur_la_ligne_de_la_version(creer_app, monkeypatch):
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
-    bas = app.combo_themes.master.master
-    assert app.label_message.master == bas
-    assert bas.pack_slaves() == [app.combo_themes.master, app.label_message]
-    assert app.combo_themes.master.pack_info()["side"] == "bottom"
-    info = bas.grid_info()
-    assert (info["row"], info["column"]) == (1, app.frame_fiches.grid_info()["column"])
-    assert "s" in info["sticky"]
+    ligne = app.combo_themes.master
+    haut = app.label_version.master
+    assert ligne.master == haut
+    titre, theme, version = (w.grid_info() for w in (app.label_titre, ligne, app.label_version))
+    assert titre["row"] == theme["row"] == version["row"] == 0
+    assert titre["column"] < theme["column"] < version["column"]
+    assert theme["sticky"] == "w"
+
+
+# Le choix du thème commence au-dessus de la gauche de la colonne des cartes : la colonne
+# du titre a la largeur qui précède les cartes, et la ligne du haut la même marge à gauche
+def test_choix_du_theme_aligne_sur_la_colonne_des_cartes(creer_app, monkeypatch):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    monkeypatch.setattr(app.frame_fiches, "winfo_x", lambda: 395)
+    app.aligner_theme()
+    colonne = app.combo_themes.master.grid_info()["column"]
+    assert int(app.frame_top.grid_columnconfigure(colonne - 1, "minsize")) == 395
+    assert app.frame_top.pack_info()["padx"] == app.frame_fiches.master.pack_info()["padx"]
+    assert "aligner_theme" in app.frame_fiches.bind("<Configure>")
 
 
 # Un chemin long passe à la ligne : la colonne garde la largeur de l'aperçu
@@ -723,6 +750,8 @@ def test_logo_au_niveau_du_dossier(creer_app):
     cadre = app.label_logo.master
     colonne = cadre.master
     assert cadre.pack_info()["side"] == "bottom"
+    # Centré sous les terrains
+    assert cadre.pack_info()["anchor"] == "center"
     assert app.arbre_terrains.master.master.master == colonne
     info = colonne.grid_info()
     assert (info["row"], info["column"], info["rowspan"]) == (0, 0, 2)
