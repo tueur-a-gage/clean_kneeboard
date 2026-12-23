@@ -14,6 +14,8 @@ Application Tkinter pour Windows qui nettoie et restaure les kneeboards des terr
 
 Le développement se fait sous Linux/WSL. L'exe Windows est généré uniquement par GitHub Actions (`.github/workflows/build.yml`).
 
+`README.md` s'adresse aux utilisateurs de l'exe, `CONTRIBUTING.md` à ceux qui modifient le code : ne pas mettre d'information de développement dans le README.
+
 ## Langue
 
 Tout est en français : identifiants, commentaires, messages de l'interface, messages de commit, issues et pull requests.
