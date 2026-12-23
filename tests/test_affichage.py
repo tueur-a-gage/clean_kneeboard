@@ -1,16 +1,37 @@
+import os
+import sys
+import time
 import tkinter as tk
 
 import pytest
 
 import affichage
 
+ESSAIS_FENETRE = 3
+
+
+# Ouvre la fenêtre Tk des tests. Sans affichage (Linux sans serveur graphique),
+# les tests de l'interface sont ignorés. Sous Windows et dans GitHub Actions, il y a
+# toujours un affichage : une erreur de Tk y est réessayée, puis fait échouer le test,
+# pour qu'un test ne disparaisse pas sans bruit.
+def ouvrir_fenetre():
+    affichage_attendu = sys.platform == "win32" or bool(os.environ.get("CI"))
+    essais = ESSAIS_FENETRE if affichage_attendu else 1
+    for essai in range(1, essais + 1):
+        try:
+            return tk.Tk()
+        except tk.TclError as e:
+            erreur = e
+            if essai < essais:
+                time.sleep(1)
+    if affichage_attendu:
+        pytest.fail(f"Tk n'a pas pu ouvrir de fenêtre : {erreur}")
+    pytest.skip(f"Pas d'affichage disponible : {erreur}")
+
 
 @pytest.fixture
 def root():
-    try:
-        fenetre = tk.Tk()
-    except tk.TclError as e:
-        pytest.skip(f"Pas d'affichage disponible : {e}")
+    fenetre = ouvrir_fenetre()
     fenetre.withdraw()
     yield fenetre
     fenetre.destroy()
@@ -321,3 +342,66 @@ def test_theme_inconnu_au_demarrage(root, tmp_path):
     app = affichage.Application(root, str(tmp_path), theme="Pavillon noir")
     assert app.theme == "Windows Light"
     assert app.logo_affiche == "3rd-Wing.png"
+
+
+class TkCapricieux:
+    """Remplace tk.Tk : échoue les `echecs` premières fois."""
+
+    def __init__(self, echecs):
+        self.echecs = echecs
+        self.appels = 0
+
+    def __call__(self):
+        self.appels += 1
+        if self.appels <= self.echecs:
+            raise tk.TclError("couldn't connect to display")
+        return "fenêtre"
+
+
+# Ce que fait ouvrir_fenetre : « ouverte », « ignoré » ou « échec ».
+# Un test ignoré à l'intérieur de ces tests les ferait ignorer eux aussi, d'où ce relevé.
+def resultat_ouverture(monkeypatch, echecs):
+    tk_capricieux = TkCapricieux(echecs)
+    monkeypatch.setattr(tk, "Tk", tk_capricieux)
+    monkeypatch.setattr(time, "sleep", lambda secondes: None)
+    try:
+        ouvrir_fenetre()
+        return "ouverte"
+    except pytest.skip.Exception:
+        return "ignoré"
+    except pytest.fail.Exception:
+        return "échec"
+
+
+def test_fenetre_ouverte_apres_une_erreur_passagere(monkeypatch):
+    monkeypatch.setenv("CI", "true")
+    assert resultat_ouverture(monkeypatch, echecs=ESSAIS_FENETRE - 1) == "ouverte"
+
+
+# Sans affichage attendu, un seul essai : les tests de l'interface sont ignorés sans attendre
+def test_sans_affichage_sous_linux_un_seul_essai(monkeypatch):
+    monkeypatch.delenv("CI", raising=False)
+    monkeypatch.setattr(sys, "platform", "linux")
+    tk_capricieux = TkCapricieux(echecs=ESSAIS_FENETRE)
+    monkeypatch.setattr(tk, "Tk", tk_capricieux)
+    with pytest.raises(pytest.skip.Exception):
+        ouvrir_fenetre()
+    assert tk_capricieux.appels == 1
+
+
+def test_sans_fenetre_dans_github_actions_le_test_echoue(monkeypatch):
+    monkeypatch.setenv("CI", "true")
+    monkeypatch.setattr(sys, "platform", "linux")
+    assert resultat_ouverture(monkeypatch, echecs=ESSAIS_FENETRE) == "échec"
+
+
+def test_sans_fenetre_sous_windows_le_test_echoue(monkeypatch):
+    monkeypatch.delenv("CI", raising=False)
+    monkeypatch.setattr(sys, "platform", "win32")
+    assert resultat_ouverture(monkeypatch, echecs=ESSAIS_FENETRE) == "échec"
+
+
+def test_sans_affichage_sous_linux_le_test_est_ignore(monkeypatch):
+    monkeypatch.delenv("CI", raising=False)
+    monkeypatch.setattr(sys, "platform", "linux")
+    assert resultat_ouverture(monkeypatch, echecs=ESSAIS_FENETRE) == "ignoré"

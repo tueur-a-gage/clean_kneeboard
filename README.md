@@ -65,7 +65,7 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-Les tests de l'interface sont ignorés s'il n'y a pas d'affichage graphique.
+Les tests de l'interface sont ignorés s'il n'y a pas d'affichage graphique. Sous Windows et dans GitHub Actions (variable `CI`), ils échouent si Tk n'ouvre pas de fenêtre après trois essais.
 
 ## Générer l'exe
 

@@ -30,7 +30,7 @@ L'application agit sur l'installation DCS réelle de l'utilisateur. Une erreur p
 
 - `python -m pytest` doit passer avant tout commit.
 - Chaque correction de bug s'accompagne d'un test qui échoue sans la correction.
-- Les tests de l'interface sont ignorés sans affichage graphique ; ils tournent sous Windows dans GitHub Actions.
+- Les tests de l'interface sont ignorés sans affichage graphique ; ils tournent sous Windows dans GitHub Actions. Sous Windows et dans GitHub Actions, une fenêtre Tk qui ne s'ouvre pas fait échouer le test au lieu de l'ignorer.
 - Ce qui n'a pas été vérifié sous Windows est signalé comme tel dans la pull request.
 
 ## Git et GitHub
