@@ -10,7 +10,7 @@ Lancer `CleanKneeboard.exe`, téléchargé depuis la page [Releases](../../relea
 
 On indique le dossier d'installation de DCS, par défaut `S:\DCS World` : l'application y trouve les terrains, dans `Mods\terrains`. S'il n'existe pas, elle demande de le choisir. Il se change ensuite avec **Changer de dossier…**. À côté du chemin, l'application indique le nombre de terrains trouvés, ou que le dossier n'est pas une installation de DCS. Le choix est mémorisé dans `%APPDATA%\CleanKneeboard\config.json` ; un dossier `Mods\terrains` mémorisé par les versions 1.x est converti en dossier de DCS.
 
-Le numéro de version s'affiche en bas à droite de la fenêtre.
+Le numéro de version s'affiche en bas à droite de la fenêtre, sous le dossier de DCS.
 
 La fenêtre a trois colonnes.
 
@@ -28,12 +28,12 @@ Sous la liste, le nombre de terrains de chaque statut. **Masquer les terrains sa
 - **Nettoyer tout** retire les cartes de DCS de tous les terrains, sauf celles des mods de kneeboards : aujourd'hui les cartes de jour du [mod de Minsk](https://www.digitalcombatsimulator.com/en/files/3312200/), qui commencent par `04_AD_Day`. Pour conserver les cartes d'un autre mod, ajouter son préfixe à `PREFIXES_CONSERVES` dans `metier.py`. Chaque carte est d'abord sauvegardée dans `Kneeboard_origin` ; si une sauvegarde échoue, rien n'est retiré de ce terrain, et les autres terrains sont nettoyés.
 - **Restaurer tout** remet toutes les cartes d'origine sur tous les terrains.
 
-**Au milieu, les cartes du terrain choisi.** En haut, les cartes de DCS présentes ; en bas, les cartes retirées. Une carte apparaît dans une seule des deux listes. Entre les deux, quatre boutons, expliqués par une bulle d'aide au survol :
+**Au milieu, les cartes du terrain choisi.** En haut, les cartes de DCS présentes ; en dessous, les cartes retirées. Une carte apparaît dans une seule des deux listes. Tout en bas, les cartes des mods installées dans `Kneeboard`, qui sont conservées : on peut les afficher, mais aucun bouton ne s'y applique. Entre les deux, quatre boutons, expliqués par une bulle d'aide au survol :
 
 - **▼** retire les cartes sélectionnées, **▼▼** toutes les cartes de DCS du terrain, après les avoir sauvegardées ;
 - **▲** remet les cartes sélectionnées, **▲▲** toutes les cartes retirées du terrain.
 
-**À droite, l'aperçu** de la carte sélectionnée. Sélectionner une carte dans une liste désélectionne l'autre.
+**À droite, l'aperçu** de la carte sélectionnée. Sélectionner une carte dans une liste désélectionne les autres. Sous l'aperçu, le dossier de DCS, le résultat de sa vérification et le bouton **Changer de dossier…**.
 
 Les boutons des actions impossibles sont grisés : rien de sélectionné, liste vide, aucun terrain à nettoyer ou à restaurer.
 

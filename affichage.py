@@ -1,6 +1,6 @@
 import os
 from collections import Counter
-from PIL import Image, ImageOps, ImageTk
+from PIL import Image, ImageDraw, ImageOps, ImageTk
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from config import THEME_PAR_DEFAUT, charger_dossier, charger_theme, enregistrer_dossier, enregistrer_theme
@@ -17,6 +17,7 @@ from metier import (
     dossier_terrains,
     lister_fichiers_a_restaurer,
     lister_fichiers_a_supprimer,
+    lister_fichiers_conserves,
     lister_terrains,
     nettoyer_tous_les_terrains,
     restaurer_fichiers,
@@ -33,14 +34,19 @@ DOSSIER_LOGOS = os.path.join(os.path.dirname(__file__), "logos")
 
 # Taille du cadre d'aperçu, et taille maximale de l'image, qui doit laisser
 # la place à la bordure et au titre du cadre
-TAILLE_CADRE_APERCU = (640, 800)
-TAILLE_MAX_APERCU = (620, 770)
+TAILLE_CADRE_APERCU = (520, 650)
+TAILLE_MAX_APERCU = (500, 620)
 # Cadre où tient chaque logo, quelle que soit sa forme
 TAILLE_LOGO = (112, 112)
 EXTENSIONS_IMAGES = (".png", ".jpg", ".jpeg")
 
-# Symbole de chaque statut de terrain, dans la liste des terrains et dans les totaux
-SYMBOLES = {NETTOYE: "✔", D_ORIGINE: "●", PARTIEL: "◐", RIEN_A_GERER: "–"}
+# Statuts des terrains : dans l'ordre des totaux, avec leur nom au pluriel.
+# Leur icône est dessinée par dessiner_icone : les symboles ✔ ● ◐ – de la police
+# sont trop petits sous Windows.
+LIBELLES = {NETTOYE: "Nettoyés", D_ORIGINE: "D'origine", PARTIEL: "Partiels", RIEN_A_GERER: "Rien à gérer"}
+TAILLE_ICONE = 18
+# Hauteur d'une ligne de la liste des terrains, pour que l'icône y tienne
+HAUTEUR_LIGNE = 26
 
 
 # Numéro de version affiché en bas à droite
@@ -53,11 +59,30 @@ def redimensionner_apercu(image):
     return ImageOps.contain(image, TAILLE_MAX_APERCU, Image.LANCZOS)
 
 
+# Icône d'un statut, dans la couleur donnée (r, v, b) : coche, disque plein,
+# disque à moitié plein, tiret. Dessinée 4 fois plus grande puis réduite, pour des bords lisses.
+def dessiner_icone(statut, couleur):
+    grand = TAILLE_ICONE * 4
+    image = Image.new("RGBA", (grand, grand), (0, 0, 0, 0))
+    dessin = ImageDraw.Draw(image)
+    disque = (grand * 0.15, grand * 0.15, grand * 0.85, grand * 0.85)
+    if statut == NETTOYE:
+        dessin.line([(grand * 0.15, grand * 0.52), (grand * 0.4, grand * 0.78), (grand * 0.88, grand * 0.2)],
+                    fill=couleur, width=int(grand * 0.15), joint="curve")
+    elif statut == D_ORIGINE:
+        dessin.ellipse(disque, fill=couleur)
+    elif statut == PARTIEL:
+        dessin.ellipse(disque, outline=couleur, width=int(grand * 0.08))
+        dessin.pieslice(disque, 90, 270, fill=couleur)
+    else:
+        dessin.line([(grand * 0.2, grand * 0.5), (grand * 0.8, grand * 0.5)], fill=couleur, width=int(grand * 0.1))
+    return image.resize((TAILLE_ICONE, TAILLE_ICONE), Image.LANCZOS)
+
+
 # Nombre de terrains de chaque statut, sous la liste des terrains
-def texte_totaux(compteurs):
+def totaux(compteurs):
     n = Counter(c.statut for c in compteurs.values())
-    return (f"{SYMBOLES[NETTOYE]} Nettoyés : {n[NETTOYE]}    {SYMBOLES[D_ORIGINE]} D'origine : {n[D_ORIGINE]}\n"
-            f"{SYMBOLES[PARTIEL]} Partiels : {n[PARTIEL]}    {SYMBOLES[RIEN_A_GERER]} Rien à gérer : {n[RIEN_A_GERER]}")
+    return {statut: n[statut] for statut in LIBELLES}
 
 
 class InfoBulle:
@@ -130,6 +155,8 @@ class Application:
         # Terrain dont les fiches sont affichées
         self.terrain_affiche = ""
         self.apercu_img = None
+        # Icônes des statuts, aux couleurs du thème
+        self.icones = {}
 
         # Création de l'interface
         self.create_widgets()
@@ -154,18 +181,6 @@ class Application:
         self.combo_themes.bind("<<ComboboxSelected>>", self.theme_choisi)
         tk.Label(frame_top, text="Thème :").pack(side=tk.RIGHT, padx=(0, 5))
 
-        # Dossier de DCS, bouton pour le changer, et résultat de sa vérification
-        frame_dossier = tk.Frame(self.root)
-        frame_dossier.pack(fill=tk.X, padx=10, pady=(5, 0))
-        tk.Label(frame_dossier, text="Dossier DCS :").pack(side=tk.LEFT)
-        self.label_dossier = tk.Label(frame_dossier, text=self.dossier_dcs, anchor="w")
-        self.label_dossier.pack(side=tk.LEFT, padx=(5, 10))
-        self.button_dossier = tk.Button(frame_dossier, text="Changer de dossier…", command=self.choisir_dossier)
-        self.button_dossier.pack(side=tk.LEFT)
-        self.label_etat_dossier = tk.Label(frame_dossier, text="", anchor="w")
-        self.label_etat_dossier.pack(side=tk.LEFT, padx=(10, 0))
-        self.dossier_valide = False
-
         # Trois colonnes : les terrains, les fiches du terrain choisi, l'aperçu
         frame_principal = tk.Frame(self.root)
         frame_principal.pack(padx=10, pady=10, fill=tk.BOTH, expand=True)
@@ -176,14 +191,35 @@ class Application:
         self.creer_colonne_terrains(frame_principal)
         self.creer_colonne_fiches(frame_principal)
 
-        # Aperçu à droite, sur toute la hauteur : les fiches sont en portrait
-        self.frame_apercu = tk.LabelFrame(frame_principal, text="Aperçu du fichier sélectionné")
+        # Aperçu à droite : les cartes sont en portrait
+        frame_droite = tk.Frame(frame_principal)
+        frame_droite.grid(row=0, column=2, sticky="ns")
+        self.frame_apercu = tk.LabelFrame(frame_droite, text="Aperçu du fichier sélectionné")
         self.frame_apercu.config(width=TAILLE_CADRE_APERCU[0], height=TAILLE_CADRE_APERCU[1])
-        self.frame_apercu.grid(row=0, column=2, sticky="ns")
+        self.frame_apercu.pack(side=tk.TOP)
         # Le cadre garde sa taille quel que soit son contenu, placé avec pack
         self.frame_apercu.pack_propagate(False)
         self.label_apercu = tk.Label(self.frame_apercu, text="Aucun fichier sélectionné", anchor="center")
         self.label_apercu.place(relx=0.5, rely=0.5, anchor="center")
+
+        # Sous l'aperçu, en bas à droite, sur deux lignes : le dossier de DCS, puis le résultat
+        # de sa vérification et le bouton pour le changer. Un chemin long passe à la ligne,
+        # pour ne pas élargir la colonne.
+        frame_dossier = tk.Frame(frame_droite)
+        frame_dossier.pack(side=tk.BOTTOM, fill=tk.X, pady=(10, 0))
+        ligne_dossier = tk.Frame(frame_dossier)
+        ligne_dossier.pack(fill=tk.X)
+        tk.Label(ligne_dossier, text="Dossier DCS :").pack(side=tk.LEFT, anchor="n")
+        self.label_dossier = tk.Label(ligne_dossier, text=self.dossier_dcs, anchor="w", justify="left",
+                                      wraplength=TAILLE_CADRE_APERCU[0] - 110)
+        self.label_dossier.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(5, 0))
+        ligne_etat = tk.Frame(frame_dossier)
+        ligne_etat.pack(fill=tk.X, pady=(3, 0))
+        self.button_dossier = tk.Button(ligne_etat, text="Changer de dossier…", command=self.choisir_dossier)
+        self.button_dossier.pack(side=tk.RIGHT)
+        self.label_etat_dossier = tk.Label(ligne_etat, text="", anchor="w")
+        self.label_etat_dossier.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        self.dossier_valide = False
 
         # En bas : le logo de l'escadron du thème, ou de la 3rd Wing, les messages,
         # et le numéro de version à droite
@@ -223,20 +259,31 @@ class Application:
             self.arbre_terrains.column(colonne, width=62, anchor="center", stretch=False)
         self.arbre_terrains.bind("<<TreeviewSelect>>", self.terrain_choisi)
 
-        self.label_totaux = tk.Label(frame, text="", justify="left", anchor="w")
-        self.label_totaux.pack(fill=tk.X, padx=5)
+        # Totaux par statut, sur deux colonnes
+        frame_totaux = tk.Frame(frame)
+        frame_totaux.pack(fill=tk.X, padx=5)
+        self.labels_totaux = {}
+        for i, statut in enumerate(LIBELLES):
+            label = tk.Label(frame_totaux, text="", compound=tk.LEFT, anchor="w", padx=2)
+            label.grid(row=i // 2, column=i % 2, sticky="w", padx=(0, 15))
+            self.labels_totaux[statut] = label
         self.check_terrains_vides = tk.Checkbutton(frame, text="Masquer les terrains sans rien à gérer",
                                                    variable=self.masquer_terrains_vides_var,
                                                    command=self.mettre_a_jour_listes)
         self.check_terrains_vides.pack(anchor="w", padx=5, pady=(5, 0))
 
-        self.bouton_nettoyer_tout = tk.Button(frame, text="Nettoyer tout", command=self.nettoyer_tout)
-        self.bouton_nettoyer_tout.pack(fill=tk.X, padx=5, pady=(10, 5))
+        # Les deux boutons, centrés, sur les deux tiers de la largeur de la colonne
+        frame_tout = tk.Frame(frame)
+        frame_tout.pack(fill=tk.X, padx=5, pady=(10, 5))
+        frame_tout.grid_columnconfigure((0, 2), weight=1, uniform="tout")
+        frame_tout.grid_columnconfigure(1, weight=4, uniform="tout")
+        self.bouton_nettoyer_tout = tk.Button(frame_tout, text="Nettoyer tout", command=self.nettoyer_tout)
+        self.bouton_nettoyer_tout.grid(row=0, column=1, sticky="ew", pady=(0, 5))
         InfoBulle(self.bouton_nettoyer_tout,
                   "Retirer les cartes de DCS de tous les terrains, après les avoir sauvegardées.\n"
                   "Les cartes des mods sont conservées.", self.palette)
-        self.bouton_restaurer_tout = tk.Button(frame, text="Restaurer tout", command=self.restaurer_tout)
-        self.bouton_restaurer_tout.pack(fill=tk.X, padx=5, pady=(0, 5))
+        self.bouton_restaurer_tout = tk.Button(frame_tout, text="Restaurer tout", command=self.restaurer_tout)
+        self.bouton_restaurer_tout.grid(row=1, column=1, sticky="ew")
         InfoBulle(self.bouton_restaurer_tout, "Remettre les cartes d'origine de DCS sur tous les terrains.",
                   self.palette)
 
@@ -274,12 +321,18 @@ class Application:
         self.listbox_fichiers_a_restaurer = self.creer_liste(self.frame_fiches)
         self.listbox_fichiers_a_restaurer.bind("<<ListboxSelect>>", self.on_selection_fichier_restaurer)
 
+        # En bas, les cartes des mods installées dans Kneeboard : conservées, aucune action
+        self.label_mods = tk.Label(self.frame_fiches, text="", anchor="w")
+        self.label_mods.pack(fill=tk.X, padx=5, pady=(10, 0))
+        self.listbox_mods = self.creer_liste(self.frame_fiches)
+        self.listbox_mods.bind("<<ListboxSelect>>", self.on_selection_mod)
+
     def creer_liste(self, parent):
         cadre = tk.Frame(parent)
         cadre.pack(fill=tk.BOTH, expand=True, padx=5, pady=(0, 5))
         scrollbar = tk.Scrollbar(cadre)
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
-        liste = tk.Listbox(cadre, width=40, height=5, selectmode=tk.EXTENDED, exportselection=False,
+        liste = tk.Listbox(cadre, width=52, height=5, selectmode=tk.EXTENDED, exportselection=False,
                            yscrollcommand=scrollbar.set)
         liste.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scrollbar.config(command=liste.yview)
@@ -309,19 +362,20 @@ class Application:
         terrain = self.filtrer_terrains()
         self.terrain_affiche = terrain
 
-        self.listbox_fichiers_a_supprimer.delete(0, tk.END)
-        self.listbox_fichiers_a_restaurer.delete(0, tk.END)
-        presentes, retirees = [], []
+        presentes, retirees, mods = [], [], []
         if terrain:
             presentes = lister_fichiers_a_supprimer(self.base_dir, terrain)
             retirees = lister_fichiers_a_restaurer(self.base_dir, terrain)
-        for fichier in presentes:
-            self.listbox_fichiers_a_supprimer.insert(tk.END, fichier)
-        for fichier in retirees:
-            self.listbox_fichiers_a_restaurer.insert(tk.END, fichier)
+            mods = lister_fichiers_conserves(self.base_dir, terrain)
+        for liste, fichiers in ((self.listbox_fichiers_a_supprimer, presentes),
+                                (self.listbox_fichiers_a_restaurer, retirees), (self.listbox_mods, mods)):
+            liste.delete(0, tk.END)
+            for fichier in fichiers:
+                liste.insert(tk.END, fichier)
         self.frame_fiches.config(text=f"Cartes de {terrain}" if terrain else "Cartes du terrain")
         self.label_presentes.config(text=f"Cartes DCS ({len(presentes)})")
         self.label_retirees.config(text=f"Retirées ({len(retirees)})")
+        self.label_mods.config(text=f"Cartes des mods, conservées ({len(mods)})")
         self.mettre_a_jour_boutons()
 
         if terrain:
@@ -408,8 +462,10 @@ class Application:
                 arbre.insert("", tk.END, iid=t)
         for t in terrains:
             c = self.compteurs[t]
-            arbre.item(t, text=f"{SYMBOLES[c.statut]}  {t}", values=(c.presentes, c.retirees, c.mods))
-        self.label_totaux.config(text=texte_totaux(self.compteurs))
+            arbre.item(t, text=f" {t}", image=self.icones.get(c.statut, ""), tags=(c.statut,),
+                       values=(c.presentes, c.retirees, c.mods))
+        for statut, nombre in totaux(self.compteurs).items():
+            self.labels_totaux[statut].config(text=f"{LIBELLES[statut]} : {nombre}", image=self.icones.get(statut, ""))
 
         if terrain not in terrains:
             terrain = terrains[0] if terrains else ""
@@ -543,8 +599,22 @@ class Application:
         self.label_etat_dossier.config(fg=palette["succes" if self.dossier_valide else "erreur"])
         theme_ttk = "clam" if THEMES[nom].palette else self.theme_ttk_systeme
         colorer_ttk(self.root, palette, theme_ttk, (self.combo_themes,))
+        ttk.Style(self.root).configure("Treeview", rowheight=HAUTEUR_LIGNE)
         self.combo_themes.set(nom)
         self.afficher_logo(THEMES[nom].logo)
+        self.dessiner_icones()
+
+    # Icônes des statuts : la coche dans la couleur de réussite, les autres dans celle du texte
+    def dessiner_icones(self):
+        palette = self.palette()
+        for statut in LIBELLES:
+            couleur = palette["succes" if statut == NETTOYE else "texte"]
+            rvb = tuple(c // 257 for c in self.root.winfo_rgb(couleur))
+            self.icones[statut] = ImageTk.PhotoImage(dessiner_icone(statut, rvb))
+        for terrain in self.arbre_terrains.get_children():
+            self.arbre_terrains.item(terrain, image=self.icones[self.compteurs[terrain].statut])
+        for statut, label in self.labels_totaux.items():
+            label.config(image=self.icones[statut])
 
     # Thème choisi dans la liste : appliqué tout de suite et mémorisé
     def theme_choisi(self, event=None):
@@ -580,17 +650,22 @@ class Application:
         colorer(self.frame_apercu, self.palette())
 
     def on_selection_fichier_restaurer(self, event):
-        self.selection_changee(self.listbox_fichiers_a_restaurer, self.listbox_fichiers_a_supprimer, DOSSIER_SAUVEGARDE)
+        self.selection_changee(self.listbox_fichiers_a_restaurer, DOSSIER_SAUVEGARDE)
 
     def on_selection_fichier_supprimer(self, event):
-        self.selection_changee(self.listbox_fichiers_a_supprimer, self.listbox_fichiers_a_restaurer, DOSSIER_KNEEBOARD)
+        self.selection_changee(self.listbox_fichiers_a_supprimer, DOSSIER_KNEEBOARD)
 
-    # L'aperçu montre le fichier sélectionné : sélectionner dans une liste vide l'autre.
+    def on_selection_mod(self, event):
+        self.selection_changee(self.listbox_mods, DOSSIER_KNEEBOARD)
+
+    # L'aperçu montre le fichier sélectionné : sélectionner dans une liste vide les autres.
     # Les boutons suivent la sélection.
-    def selection_changee(self, listbox, autre_listbox, dossier):
+    def selection_changee(self, listbox, dossier):
         selected = listbox.curselection()
         if selected:
-            autre_listbox.selection_clear(0, tk.END)
+            for autre in (self.listbox_fichiers_a_supprimer, self.listbox_fichiers_a_restaurer, self.listbox_mods):
+                if autre is not listbox:
+                    autre.selection_clear(0, tk.END)
             filename = listbox.get(selected[0])
             self.afficher_apercu_fichier(os.path.join(self.base_dir, self.terrain_selectionne(), dossier, filename))
         self.mettre_a_jour_boutons()

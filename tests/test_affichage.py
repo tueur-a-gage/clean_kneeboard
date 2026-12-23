@@ -217,7 +217,7 @@ def creer_image(chemin, taille):
 
 def test_apercu_garde_les_proportions():
     image = affichage.Image.new("RGB", (100, 200))
-    assert affichage.redimensionner_apercu(image).size == (385, 770)
+    assert affichage.redimensionner_apercu(image).size == (310, 620)
 
 
 def test_cadre_d_apercu_garde_sa_taille(creer_app, terrains, root):
@@ -475,9 +475,13 @@ def test_sans_affichage_sous_linux_le_test_est_ignore(monkeypatch):
 
 # --- Liste des terrains, statuts et boutons grisés ---
 
+# Statut et compteurs d'un terrain dans la liste ; son icône est celle du statut
 def ligne(app, terrain):
     item = app.arbre_terrains.item(terrain)
-    return item["text"], tuple(int(v) for v in item["values"])
+    statut = app.arbre_terrains.item(terrain, "tags")[0]
+    assert item["text"] == f" {terrain}"
+    assert str(item["image"][0]) == str(app.icones[statut])
+    return statut, tuple(int(v) for v in item["values"])
 
 
 def test_liste_des_terrains_avec_statut_et_compteurs(creer_app):
@@ -486,14 +490,14 @@ def test_liste_des_terrains_avec_statut_et_compteurs(creer_app):
                     "C/Kneeboard/c.png", "C/Kneeboard_origin/c0.png",
                     "D/Kneeboard/04_AD_Day_d.png", terrains=["A", "B", "C", "D"])
     assert choix(app) == ("A", "B", "C")
-    assert ligne(app, "A") == ("●  A", (1, 0, 1))
-    assert ligne(app, "B") == ("✔  B", (0, 1, 1))
-    assert ligne(app, "C") == ("◐  C", (1, 1, 0))
-    assert app.label_totaux.cget("text") == ("✔ Nettoyés : 1    ● D'origine : 1\n"
-                                             "◐ Partiels : 1    – Rien à gérer : 1")
+    assert ligne(app, "A") == ("d'origine", (1, 0, 1))
+    assert ligne(app, "B") == ("nettoyé", (0, 1, 1))
+    assert ligne(app, "C") == ("partiel", (1, 1, 0))
+    textes = [label.cget("text") for label in app.labels_totaux.values()]
+    assert textes == ["Nettoyés : 1", "D'origine : 1", "Partiels : 1", "Rien à gérer : 1"]
     app.check_terrains_vides.invoke()
     assert choix(app) == ("A", "B", "C", "D")
-    assert ligne(app, "D") == ("–  D", (0, 0, 1))
+    assert ligne(app, "D") == ("rien à gérer", (0, 0, 1))
 
 
 def test_choisir_un_terrain_affiche_ses_cartes(creer_app):
@@ -566,7 +570,7 @@ def test_nettoyer_tout(creer_app, terrains):
     assert sorted(p.name for p in (terrains / "A/Kneeboard").iterdir()) == ["04_AD_Day_a.png"]
     assert sorted(p.name for p in (terrains / "B/Kneeboard_origin").iterdir()) == ["b1.png", "b2.png"]
     assert app.label_message.cget("text") == "3 fichier(s) supprimé(s) sur 2 terrain(s)."
-    assert [ligne(app, t)[0][0] for t in choix(app)] == ["✔", "✔", "✔"]
+    assert [ligne(app, t)[0] for t in choix(app)] == ["nettoyé", "nettoyé", "nettoyé"]
     etats = etats_des_boutons(app)
     assert (etats["nettoyer_tout"], etats["restaurer_tout"]) == ("disabled", "normal")
 
@@ -634,3 +638,73 @@ def test_cadre_du_logo_de_taille_fixe(creer_app):
     cadre = app.label_logo.master
     assert (int(cadre.cget("width")), int(cadre.cget("height"))) == affichage.TAILLE_LOGO
     assert not cadre.pack_propagate()
+
+
+# Les icônes des statuts sont dessinées, plus grandes que les symboles de la police,
+# dans les couleurs du thème
+@pytest.mark.parametrize("statut", list(affichage.LIBELLES))
+def test_icone_dessinee(statut):
+    icone = affichage.dessiner_icone(statut, (255, 0, 0))
+    assert icone.size == (affichage.TAILLE_ICONE, affichage.TAILLE_ICONE)
+    pixels = [p for p in icone.get_flattened_data() if p[3] > 200]
+    assert pixels and all(p[:3] == (255, 0, 0) for p in pixels[:5])
+
+
+def test_icones_et_hauteur_des_lignes_suivent_le_theme(creer_app):
+    app = creer_app("A/Kneeboard/a.png", "B/Kneeboard_origin/b.png", terrains=["A", "B"])
+    avant = str(app.icones["nettoyé"])
+    app.appliquer_theme("VFA-103 Dark")
+    assert str(app.icones["nettoyé"]) != avant
+    assert ligne(app, "B")[0] == "nettoyé"
+    assert str(app.labels_totaux["nettoyé"].cget("image")) == str(app.icones["nettoyé"])
+    assert int(affichage.ttk.Style(app.root).lookup("Treeview", "rowheight")) == affichage.HAUTEUR_LIGNE
+
+
+def test_liste_des_cartes_des_mods(creer_app, terrains):
+    app = creer_app("A/Kneeboard/a.png", "A/Kneeboard/04_AD_Day_b.png", "A/Kneeboard/04_AD_Day_a.png",
+                    "A/Kneeboard_origin/04_AD_Day_c.png", "B/Kneeboard/b.png", terrains=["A", "B"])
+    assert app.listbox_mods.get(0, tk.END) == ("04_AD_Day_a.png", "04_AD_Day_b.png")
+    assert app.label_mods.cget("text") == "Cartes des mods, conservées (2)"
+    app.choisir_terrain("B")
+    assert app.listbox_mods.get(0, tk.END) == ()
+    assert app.label_mods.cget("text") == "Cartes des mods, conservées (0)"
+
+
+# Une carte d'un mod s'affiche dans l'aperçu ; les autres listes sont désélectionnées
+# et aucune action ne s'applique à elle
+def test_selectionner_une_carte_d_un_mod(creer_app, terrains):
+    app = creer_app(terrains=["A"])
+    creer_image(terrains / "A/Kneeboard/a.png", (10, 20))
+    creer_image(terrains / "A/Kneeboard/04_AD_Day_m.png", (30, 10))
+    app.mettre_a_jour_listes()
+    selectionner(app, app.listbox_fichiers_a_supprimer, 0)
+    app.listbox_mods.selection_set(0)
+    app.on_selection_mod(None)
+    assert app.listbox_fichiers_a_supprimer.curselection() == ()
+    assert app.apercu_img.width() > app.apercu_img.height()
+    assert etats_des_boutons(app)["retirer_selection"] == "disabled"
+
+
+def test_dossier_sous_l_apercu(creer_app):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    colonne = app.frame_apercu.master
+    assert app.label_dossier.master.master.master == colonne
+    assert app.label_etat_dossier.master.master.master == colonne
+    assert app.button_dossier.master == app.label_etat_dossier.master
+    assert colonne.grid_info()["column"] == 2
+
+
+# Un chemin long passe à la ligne : la colonne garde la largeur de l'aperçu
+def test_chemin_long_n_elargit_pas_la_colonne(root, tmp_path):
+    long = tmp_path / ("Un dossier au nom très long " * 6).strip()
+    app = affichage.Application(root, str(long))
+    root.update()
+    assert app.frame_apercu.master.winfo_width() == app.frame_apercu.winfo_width()
+
+
+def test_boutons_tout_sur_deux_tiers_de_la_colonne(creer_app, root):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    root.update()
+    cadre = app.bouton_nettoyer_tout.master
+    for bouton in (app.bouton_nettoyer_tout, app.bouton_restaurer_tout):
+        assert bouton.winfo_width() == pytest.approx(cadre.winfo_width() * 2 / 3, abs=2)
