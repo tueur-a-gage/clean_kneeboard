@@ -7,6 +7,7 @@ Ces règles s'appliquent à tout agent (Claude Code, Codex, Copilot…) qui trav
 Application Tkinter pour Windows qui nettoie et restaure les kneeboards des terrains de DCS World.
 
 - `metier.py` : opérations sur les fichiers, sans dépendance à Tkinter
+- `detection.py` : recherche du dossier de DCS dans le registre de Windows, en lecture seule
 - `affichage.py` : interface Tkinter
 - `tests/` : tests `pytest`
 - `CleanKneeboard.spec` : seule configuration PyInstaller, utilisée par `build.bat` et par GitHub Actions

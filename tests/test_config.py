@@ -8,15 +8,30 @@ import config
 @pytest.fixture(autouse=True)
 def appdata(tmp_path, monkeypatch):
     monkeypatch.setenv("APPDATA", str(tmp_path))
+    # Sans cela, le résultat dépendrait de l'installation de DCS du PC qui lance les tests
+    monkeypatch.setattr(config, "detecter_dossier_dcs", lambda: "")
     return tmp_path
 
 
-def test_dossier_par_defaut_sans_configuration():
-    assert config.charger_dossier() == config.DOSSIER_PAR_DEFAUT
+# Aucun dossier par défaut : c'est à l'utilisateur de choisir (#40)
+def test_aucun_dossier_sans_configuration_ni_detection():
+    assert config.charger_dossier() == ""
 
 
-def test_dossier_par_defaut():
-    assert config.DOSSIER_PAR_DEFAUT == r"S:\DCS World"
+# Au premier lancement, le dossier détecté est proposé (#40)
+def test_dossier_detecte_sans_configuration(monkeypatch):
+    monkeypatch.setattr(config, "detecter_dossier_dcs", lambda: r"E:\DCS World")
+    assert config.charger_dossier() == r"E:\DCS World"
+
+
+@pytest.mark.parametrize("contenu, attendu", [
+    ({"dossier_dcs": r"D:\DCS"}, r"D:\DCS"),
+    ({"dossier_terrains": r"D:\DCS\Mods\terrains"}, r"D:\DCS"),
+])
+def test_le_dossier_choisi_passe_avant_la_detection(appdata, monkeypatch, contenu, attendu):
+    monkeypatch.setattr(config, "detecter_dossier_dcs", lambda: r"E:\DCS World")
+    ecrire_config(appdata, contenu)
+    assert config.charger_dossier() == attendu
 
 
 def test_dossier_enregistre_puis_relu(appdata):
@@ -50,11 +65,11 @@ def test_le_dossier_de_dcs_passe_avant_l_ancien_dossier(appdata):
 
 @pytest.mark.parametrize("contenu", ["pas du json", "{}", '{"dossier_dcs": 3}', '{"dossier_dcs": ""}',
                                      '{"dossier_terrains": 3}', '{"dossier_terrains": ""}'])
-def test_configuration_invalide_donne_le_dossier_par_defaut(appdata, contenu):
+def test_configuration_invalide_ne_donne_aucun_dossier(appdata, contenu):
     fichier = appdata / "CleanKneeboard" / "config.json"
     fichier.parent.mkdir()
     fichier.write_text(contenu, encoding="utf-8")
-    assert config.charger_dossier() == config.DOSSIER_PAR_DEFAUT
+    assert config.charger_dossier() == ""
 
 
 def test_enregistrement_garde_les_accents(appdata):

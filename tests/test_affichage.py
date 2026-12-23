@@ -905,3 +905,25 @@ def test_message_des_sauvegardes_perimees(creer_app, terrains):
     assert app.label_message.cget("text") == "1 fichier(s) restauré(s). 1 sauvegarde(s) périmée(s) supprimée(s)."
     assert (terrains / "A/Kneeboard/a.png").read_text() == "A/Kneeboard/a.png"
     assert not (terrains / "A/Kneeboard_origin").exists()
+
+
+# DCS introuvable : l'application ne cherche pas dans son propre dossier, et le signale (#40)
+def test_aucun_dossier_de_dcs(root, tmp_path, monkeypatch):
+    (tmp_path / "Mods" / "terrains" / "A").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+    app = affichage.Application(root, "")
+    assert app.base_dir == "" and app.terrains == []
+    assert app.label_etat_dossier.cget("text") == "✖ Aucun dossier choisi"
+    assert "non trouvé" in app.label_message.cget("text") and app.message_erreur
+    assert set(etats_des_boutons(app).values()) == {"disabled"}
+
+
+# À l'ouverture, l'erreur n'est affichée que si aucun dossier n'est connu, puis le dossier est demandé
+@pytest.mark.parametrize("connu, attendu", [(False, ["erreur", "choix"]), (True, ["choix"])])
+def test_demander_le_dossier_a_l_ouverture(root, tmp_path, monkeypatch, connu, attendu):
+    appels = []
+    monkeypatch.setattr(affichage.messagebox, "showerror", lambda *args, **options: appels.append("erreur"))
+    monkeypatch.setattr(affichage.filedialog, "askdirectory", lambda **options: appels.append("choix") or "")
+    app = affichage.Application(root, str(tmp_path / "absent") if connu else "")
+    app.demander_dossier()
+    assert appels == attendu

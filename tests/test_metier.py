@@ -120,6 +120,7 @@ def test_lister_terrains_tries_sans_les_fichiers(tmp_path):
 
 def test_dossier_des_terrains_de_dcs(tmp_path):
     assert metier.dossier_terrains(str(tmp_path)) == str(tmp_path / "Mods" / "terrains")
+    assert metier.dossier_terrains("") == ""
 
 
 @pytest.mark.parametrize("dossier, dossier_dcs", [
