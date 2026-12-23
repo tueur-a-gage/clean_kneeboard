@@ -56,6 +56,29 @@ jobs:
       - name: Générer l'exe
         run: pyinstaller --clean --noconfirm CleanKneeboard.spec
 
+      # config.json est créé par l'application au lancement : sa présence prouve que le code
+      # Python s'exécute, ce qu'un processus en vie ne prouve pas (message d'erreur de PyInstaller).
+      - name: Démarrage de l'exe
+        shell: pwsh
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP "appdata"
+          New-Item -ItemType Directory $env:APPDATA | Out-Null
+          $config = Join-Path $env:APPDATA "CleanKneeboard\config.json"
+          $erreurs = Join-Path $env:APPDATA "CleanKneeboard\erreurs.log"
+          $chrono = [Diagnostics.Stopwatch]::StartNew()
+          $processus = Start-Process "dist\CleanKneeboard.exe" -PassThru
+          while (-not (Test-Path $config) -and $chrono.Elapsed.TotalSeconds -lt 30) {
+            Start-Sleep -Milliseconds 50
+          }
+          # Laisser la fenêtre s'ouvrir
+          Start-Sleep -Seconds 5
+          $actif = -not $processus.HasExited
+          Get-Process CleanKneeboard -ErrorAction SilentlyContinue | Stop-Process -Force
+          if (Test-Path $erreurs) { Get-Content $erreurs; throw "Erreur au démarrage de l'exe" }
+          if (-not (Test-Path $config)) { throw "L'application n'a pas démarré" }
+          if (-not $actif) { throw "L'application s'est arrêtée" }
+          "L'exe démarre."
+
       - name: Empreinte de l'exe
         shell: bash
         run: |

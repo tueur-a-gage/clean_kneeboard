@@ -111,7 +111,13 @@ Une erreur imprévue affiche un message, et son détail est ajouté à `%APPDATA
 
 ## Vérifier l'exe téléchargé
 
-L'exe n'est pas signé : Windows peut afficher un avertissement au premier lancement. Chaque release publiée après la v1.4.0 donne son empreinte SHA-256, dans ses notes et dans le fichier `CleanKneeboard.exe.sha256`. Pour vérifier qu'un exe est bien celui de la release, par exemple s'il a été transmis par quelqu'un d'autre, ouvrir PowerShell dans son dossier et comparer le résultat à l'empreinte :
+### L'avertissement de Windows au premier lancement
+
+L'exe n'est pas signé. Windows peut donc afficher « Windows a protégé votre ordinateur », avec un éditeur inconnu. Cela veut dire que Windows ne connaît pas ce fichier, pas qu'il y a trouvé un virus. Après avoir vérifié l'empreinte ci-dessous, cliquer sur **Informations complémentaires**, puis sur **Exécuter quand même**.
+
+### L'empreinte
+
+Chaque release publiée après la v1.4.0 donne son empreinte SHA-256, dans ses notes et dans le fichier `CleanKneeboard.exe.sha256`. Pour vérifier qu'un exe est bien celui de la release, par exemple s'il a été transmis par quelqu'un d'autre, ouvrir PowerShell dans son dossier et comparer le résultat à l'empreinte :
 
 ```powershell
 Get-FileHash .\CleanKneeboard.exe
@@ -119,7 +125,11 @@ Get-FileHash .\CleanKneeboard.exe
 
 Majuscules et minuscules ne comptent pas. Si l'empreinte diffère, ne pas lancer l'exe et le télécharger à nouveau depuis la page [Releases](../../releases).
 
-L'exe est généré par GitHub Actions à partir du code de ce dépôt, jamais sur un PC. Chaque release publiée après la v1.4.1 a une attestation de provenance, signée, qui le prouve. Pour la vérifier, installer une version récente de [GitHub CLI](https://cli.github.com), se connecter à un compte GitHub avec `gh auth login`, puis lancer dans le dossier de l'exe :
+### L'origine de l'exe
+
+L'exe est généré par GitHub Actions à partir du code de ce dépôt, jamais sur un PC. Avant chaque publication, les tests et une analyse du code sont lancés, et le démarrage de l'exe est vérifié. Les failles du code et les vulnérabilités connues des dépendances sont recherchées à chaque modification et chaque semaine.
+
+Chaque release publiée après la v1.4.1 a une attestation de provenance, signée, qui prouve cette origine. Pour la vérifier, installer une version récente de [GitHub CLI](https://cli.github.com), se connecter à un compte GitHub avec `gh auth login`, puis lancer dans le dossier de l'exe :
 
 ```powershell
 gh attestation verify .\CleanKneeboard.exe --repo tueur-a-gage/clean_kneeboard
@@ -127,9 +137,11 @@ gh attestation verify .\CleanKneeboard.exe --repo tueur-a-gage/clean_kneeboard
 
 La commande échoue si l'exe ne vient pas de ce dépôt ou s'il a été modifié. L'attestation prouve d'où vient l'exe ; elle n'empêche pas l'avertissement de Windows.
 
-Avant chaque publication, les tests et une analyse du code sont lancés. Les failles du code et les vulnérabilités connues des dépendances sont recherchées à chaque modification et chaque semaine.
+### Les alertes des antivirus
 
-On peut aussi soumettre l'exe à un service comme [VirusTotal](https://www.virustotal.com). Une ou deux alertes isolées sont fréquentes avec les programmes générés par PyInstaller ; en cas de doute, ouvrir une issue.
+Des antivirus peuvent signaler l'exe à tort, car il est généré par PyInstaller, un outil que des programmes malveillants utilisent aussi. Sur [VirusTotal](https://www.virustotal.com), qui réunit plusieurs dizaines d'antivirus, quelques-uns le signalent, parfois celui de Microsoft (`Wacatac.B!ml`). Ces alertes portent des noms génériques et changent d'une version à l'autre. Elles sont considérées comme fausses, sans que cela puisse être garanti : le suivi est dans l'[issue #50](https://github.com/tueur-a-gage/clean_kneeboard/issues/50).
+
+Si l'antivirus du PC bloque l'exe, ne pas le désactiver : ouvrir une [issue](../../issues) avec le nom de l'alerte et la version de l'application.
 
 ## Participer
 
