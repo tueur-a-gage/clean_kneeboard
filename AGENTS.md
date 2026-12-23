@@ -59,5 +59,7 @@ L'application agit sur l'installation DCS réelle de l'utilisateur. Une erreur p
 
 ## Versions
 
+- `CHANGELOG.md` est organisé par version. Chaque pull request ajoute sa ligne dans « Non publié », avec un lien vers ses issues et vers elle-même, dans les mots de l'utilisateur.
+- Avant de créer un tag, une pull request renomme « Non publié » avec le numéro et la date de la version, puis ouvre une nouvelle section « Non publié » vide.
 - Une version se publie en poussant un tag `vX.Y.Z` sur un commit de `main` ; ailleurs, GitHub Actions refuse de la publier. GitHub Actions reporte le numéro dans l'exe et publie la release.
 - `./update-exe.sh` télécharge l'exe d'une release dans le dossier Windows de l'utilisateur.
