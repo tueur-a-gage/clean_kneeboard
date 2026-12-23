@@ -317,7 +317,8 @@ def test_copie_echouee_garde_la_sauvegarde(tmp_path, monkeypatch):
     monkeypatch.setattr(metier.shutil, "copy2", lambda src, dest: (_ for _ in ()).throw(OSError("disque plein")))
     resultat = metier.restaurer_fichiers(["a.png"], tmp_path, TERRAIN)
     assert resultat.reussis == [] and "disque plein" in resultat.echecs["a.png"]
-    assert (tmp_path / TERRAIN / "Kneeboard_origin" / "a.png").read_text() == f"contenu {TERRAIN}/Kneeboard_origin/a.png"
+    sauvegarde = f"{TERRAIN}/Kneeboard_origin/a.png"
+    assert (tmp_path / sauvegarde).read_text() == f"contenu {sauvegarde}"
 
 
 # La copie est de nouveau comparée une fois en place : différente, elle ne fait pas supprimer la sauvegarde

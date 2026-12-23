@@ -1,0 +1,7 @@
+# Analyse statique du code : « ruff check . »
+line-length = 120
+target-version = "py313"
+
+[lint]
+# E et W : style, F : erreurs probables, B : pièges courants, I : ordre des imports
+select = ["E", "W", "F", "B", "I"]

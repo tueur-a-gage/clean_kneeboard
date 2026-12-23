@@ -4,7 +4,6 @@ import re
 import shutil
 from dataclasses import dataclass, field
 
-
 # Préfixes des fiches ajoutées par les mods de kneeboards : elles sont conservées
 # lors de la suppression. Un préfixe par mod :
 # - 04_AD_Day : mod de Minsk, fiches de jour (www.digitalcombatsimulator.com/en/files/3312200/)
@@ -217,8 +216,11 @@ def lister_fichiers_conserves(base_dir, terrain):
     kneeboard_path = chemin_kneeboard(base_dir, terrain)
     if not os.path.isdir(kneeboard_path):
         return []
-    return sorted((f for f in os.listdir(kneeboard_path)
-                   if est_conservee(f) and not est_temporaire(f) and os.path.isfile(os.path.join(kneeboard_path, f))), key=str.lower)
+    fichiers = [
+        f for f in os.listdir(kneeboard_path)
+        if est_conservee(f) and not est_temporaire(f) and os.path.isfile(os.path.join(kneeboard_path, f))
+    ]
+    return sorted(fichiers, key=str.lower)
 
 
 # Statut d'un terrain, selon ses fiches de DCS
