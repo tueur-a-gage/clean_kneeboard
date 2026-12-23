@@ -31,7 +31,7 @@ L'application agit sur l'installation DCS réelle de l'utilisateur. Une erreur p
 
 ## Tests
 
-- `python -m pytest` doit passer avant tout commit.
+- `python -m pytest` et `ruff check .` doivent passer avant tout commit.
 - Chaque correction de bug s'accompagne d'un test qui échoue sans la correction.
 - Les tests de l'interface sont ignorés sans affichage graphique ; ils tournent sous Windows dans GitHub Actions. Sous Windows et dans GitHub Actions, une fenêtre Tk qui ne s'ouvre pas fait échouer le test au lieu de l'ignorer.
 - Ce qui n'a pas été vérifié sous Windows est signalé comme tel dans la pull request.
@@ -57,5 +57,5 @@ L'application agit sur l'installation DCS réelle de l'utilisateur. Une erreur p
 
 ## Versions
 
-- Une version se publie en poussant un tag `vX.Y.Z` sur `main`. GitHub Actions reporte le numéro dans l'exe et publie la release.
+- Une version se publie en poussant un tag `vX.Y.Z` sur un commit de `main` ; ailleurs, GitHub Actions refuse de la publier. GitHub Actions reporte le numéro dans l'exe et publie la release.
 - `./update-exe.sh` télécharge l'exe d'une release dans le dossier Windows de l'utilisateur.

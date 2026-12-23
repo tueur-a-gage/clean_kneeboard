@@ -86,6 +86,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt
 python -m pytest
+ruff check .
 ```
 
 Les tests de l'interface sont ignorés s'il n'y a pas d'affichage graphique. Sous Windows et dans GitHub Actions (variable `CI`), ils échouent si Tk n'ouvre pas de fenêtre après trois essais.
@@ -96,7 +97,7 @@ Les tests de l'interface sont ignorés s'il n'y a pas d'affichage graphique. Sou
 
 Chaque pull request et chaque commit sur `main` lancent les tests et génèrent l'exe sous Windows. Il se télécharge dans l'onglet **Actions**, dans la section **Artifacts** du run.
 
-Pour publier une version, créer un tag :
+Pour publier une version, créer un tag sur un commit de `main` (ailleurs, rien n'est publié) :
 
 ```bash
 git tag v1.0.0

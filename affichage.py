@@ -1,10 +1,12 @@
 import os
 import sys
+import tkinter as tk
 import traceback
 from collections import Counter
-from PIL import Image, ImageDraw, ImageOps, ImageTk
-import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
+
+from PIL import Image, ImageDraw, ImageOps, ImageTk
+
 from config import (
     THEME_PAR_DEFAUT,
     charger_dossier,
@@ -507,7 +509,8 @@ class Application:
         try:
             enregistrer_dossier(self.dossier_dcs)
         except OSError as e:
-            messagebox.showwarning("Dossier non mémorisé", f"Le dossier sera à choisir de nouveau au prochain lancement.\n\n{e}")
+            messagebox.showwarning("Dossier non mémorisé",
+                                   f"Le dossier sera à choisir de nouveau au prochain lancement.\n\n{e}")
 
     def changer_dossier(self, dossier_dcs):
         self.dossier_dcs = dossier_dcs
