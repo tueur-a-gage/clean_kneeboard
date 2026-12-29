@@ -6,6 +6,10 @@ Les numéros de version suivent `vX.Y.Z` : Z pour une correction, Y pour une nou
 
 ## Non publié
 
+Rien pour l'instant.
+
+## [v1.4.3](https://github.com/tueur-a-gage/clean_kneeboard/releases/tag/v1.4.3) — 29 décembre 2026
+
 ### Documentation
 
 - Des formulaires guident le signalement d'un bug et la proposition d'une amélioration. Une politique de sécurité explique comment signaler une faille en privé. (issue [#70](https://github.com/tueur-a-gage/clean_kneeboard/issues/70), PR [#74](https://github.com/tueur-a-gage/clean_kneeboard/pull/74), [#75](https://github.com/tueur-a-gage/clean_kneeboard/pull/75))
