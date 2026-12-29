@@ -59,10 +59,12 @@ L'application agit sur l'installation DCS réelle de l'utilisateur. Une erreur p
 ## Git et GitHub
 
 - Ne jamais commiter directement sur `main` : créer une branche (`fix/…`, `feat/…`, `build/…`, `docs/…`) et ouvrir une pull request.
+- Traiter une seule pull request à la fois : ne pas commencer la suivante tant que l'utilisateur n'a pas fusionné ou fermé celle en cours. Si deux pull requests doivent malgré tout coexister, créer chaque branche à partir de `origin/main` à jour, jamais à partir de l'autre branche.
+- Avant de fusionner une pull request, si `main` a avancé depuis la création de sa branche : `git fetch origin`, `git rebase origin/main`, résoudre les conflits, relancer les tests, puis `git push --force-with-lease`. Attendre la réussite de GitHub Actions sur le nouveau dernier commit.
 - Une pull request référence ses issues (`Fixes #n`) et porte les mêmes labels.
 - Le titre d'une pull request commence par son numéro : `#14 : Ajouter les règles pour les agents`. Après `gh pr create`, ajouter le préfixe avec `gh api -X PATCH repos/tueur-a-gage/clean_kneeboard/pulls/<n> -f title="#<n> : …"` (`gh pr edit` échoue sur ce dépôt).
 - Les messages de commit suivent le même format, `#<numéro de la PR> : texte`. Avant le premier commit d'une branche, prévoir le numéro de la future PR : le dernier numéro d'issue ou de PR du dépôt, plus un.
-- Ne pas regrouper ni réécrire les commits d'une branche déjà poussée : ils gardent l'historique du travail sur la PR. Exception : renommer le premier commit si le numéro prévu n'est pas celui de la PR.
+- Ne pas regrouper ni réécrire les commits d'une branche déjà poussée : ils gardent l'historique du travail sur la PR. Deux exceptions : le rebase sur `origin/main` avant la fusion, et renommer le premier commit si le numéro prévu n'est pas celui de la PR.
 - Fusionner en « squash » avec `gh pr merge <n> --squash --subject "#<n> : titre de la PR" --match-head-commit <sha>`, la seule méthode autorisée sur le dépôt, après la réussite de GitHub Actions sur le dernier commit. La PR arrive sur `main` en un seul commit, sans commit de merge, qui liste les commits de la branche. `--subject` est indispensable : sans lui, GitHub ajoute « (#<n>) » à la fin du titre.
 - Ne pas supprimer les branches, ni locales ni distantes : l'utilisateur s'en charge.
 - Ne jamais réécrire l'historique de `main`. Les commits déjà présents, y compris les anciens commits de merge, restent tels quels.
