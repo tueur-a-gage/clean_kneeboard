@@ -8,8 +8,8 @@ import sys
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
-FICHIER = RACINE / "version.txt"
-FICHIER_PY = RACINE / "version.py"
+FICHIER = RACINE / "distribution" / "version.txt"
+FICHIER_PY = RACINE / "src" / "clean_kneeboard" / "version.py"
 
 
 def ecrire_version(version):

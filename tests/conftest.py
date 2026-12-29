@@ -1,6 +1,6 @@
 import pytest
 
-import metier
+from clean_kneeboard import metier
 
 
 # Mod de Minsk, défini dans config.json par l'utilisateur : la plupart des tests en ont besoin

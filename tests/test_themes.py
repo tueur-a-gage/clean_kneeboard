@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-import themes
+from clean_kneeboard import themes
 
 ROLES_TEXTE = [
     ("texte", "fond"),
@@ -16,7 +16,7 @@ ROLES_TEXTE = [
 ]
 
 THEMES_COLORES = [nom for nom, theme in themes.THEMES.items() if theme.palette]
-DOSSIER_LOGOS = os.path.join(os.path.dirname(themes.__file__), "logos")
+DOSSIER_LOGOS = os.path.join(os.path.dirname(themes.__file__), "ressources", "logos")
 
 
 def test_themes_proposes():

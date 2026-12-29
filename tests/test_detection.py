@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-import detection
+from clean_kneeboard import detection
 
 DCS, OPENBETA, INSTALLATEUR, STEAM = detection.EMPLACEMENTS
 

@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-import config
+from clean_kneeboard import config
 
 
 @pytest.fixture(autouse=True)

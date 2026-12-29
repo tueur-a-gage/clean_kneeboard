@@ -7,10 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-import affichage
-import config
-import metier
-import themes
+from clean_kneeboard import affichage, config, metier, themes
 
 ESSAIS_FENETRE = 3
 
@@ -630,7 +627,7 @@ def test_nettoyer_tout_signale_un_terrain_en_echec(creer_app, monkeypatch):
 
 
 def affichage_resultat():
-    from metier import Resultat
+    from clean_kneeboard.metier import Resultat
     return Resultat(reussis=["A/a.png"], echecs={"B": "disque plein"})
 
 
@@ -964,7 +961,7 @@ def test_pas_de_mods_configures(root, dcs, terrains, monkeypatch):
 # L'application s'ouvre même si son icône est illisible : seul ce test le signalerait
 @pytest.mark.skipif(sys.platform != "win32", reason="icônes .ico de Windows")
 def test_windows_lit_l_icone(root):
-    root.iconbitmap(os.path.join(os.path.dirname(affichage.__file__), "icone.ico"))
+    root.iconbitmap(affichage.ICONE)
 
 
 # Chaque bouton lance son action, et pas celle d'un autre

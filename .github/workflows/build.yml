@@ -54,7 +54,7 @@ jobs:
         run: python scripts/version.py "$GITHUB_REF_NAME"
 
       - name: Générer l'exe
-        run: pyinstaller --clean --noconfirm CleanKneeboard.spec
+        run: pyinstaller --clean --noconfirm distribution/CleanKneeboard.spec
 
       # config.json est créé par l'application au lancement : sa présence prouve que le code
       # Python s'exécute, ce qu'un processus en vie ne prouve pas (message d'erreur de PyInstaller).

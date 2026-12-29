@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-import metier
+from clean_kneeboard import metier
 
 TERRAIN = "Caucasus"
 

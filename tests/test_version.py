@@ -12,15 +12,15 @@ def script(tmp_path, monkeypatch):
     spec = importlib.util.spec_from_file_location("script_version", RACINE / "scripts" / "version.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    for nom in ("version.txt", "version.py"):
-        shutil.copy(RACINE / nom, tmp_path / nom)
+    for fichier in (module.FICHIER, module.FICHIER_PY):
+        shutil.copy(fichier, tmp_path / fichier.name)
     monkeypatch.setattr(module, "FICHIER", tmp_path / "version.txt")
     monkeypatch.setattr(module, "FICHIER_PY", tmp_path / "version.py")
     return module
 
 
 def test_version_des_sources():
-    import version
+    from clean_kneeboard import version
     assert version.VERSION == "dev"
 
 

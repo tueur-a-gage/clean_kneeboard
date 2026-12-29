@@ -7,7 +7,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from PIL import Image, ImageDraw, ImageOps, ImageTk
 
-from config import (
+from clean_kneeboard.config import (
     THEME_PAR_DEFAUT,
     charger_dossier,
     charger_prefixes,
@@ -18,7 +18,7 @@ from config import (
     enregistrer_theme,
     journaliser,
 )
-from metier import (
+from clean_kneeboard.metier import (
     D_ORIGINE,
     DOSSIER_KNEEBOARD,
     DOSSIER_SAUVEGARDE,
@@ -40,13 +40,15 @@ from metier import (
     restaurer_tous_les_terrains,
     supprimer_fichiers,
 )
-from themes import THEMES, colorer, colorer_ttk, palette_systeme
-from version import VERSION
+from clean_kneeboard.themes import THEMES, colorer, colorer_ttk, palette_systeme
+from clean_kneeboard.version import VERSION
 
 TITRE = "Gestion des kneeboards de terrain"
 
-# Logos des escadrons et de la 3rd Wing
-DOSSIER_LOGOS = os.path.join(os.path.dirname(__file__), "logos")
+# Images livrées avec l'application : son icône, et les logos des escadrons et de la 3rd Wing
+DOSSIER_RESSOURCES = os.path.join(os.path.dirname(__file__), "ressources")
+ICONE = os.path.join(DOSSIER_RESSOURCES, "icone.ico")
+DOSSIER_LOGOS = os.path.join(DOSSIER_RESSOURCES, "logos")
 
 # Taille du cadre d'aperçu, et taille maximale de l'image, qui doit laisser
 # la place à la bordure et au titre du cadre
@@ -203,8 +205,7 @@ class Application:
         self.masquer_terrains_vides_var = tk.BooleanVar(value=True)
 
         try:
-            icon_path = os.path.join(os.path.dirname(__file__), "icone.ico")
-            self.root.iconbitmap(icon_path)
+            self.root.iconbitmap(ICONE)
         except Exception as e:
             print(f"Erreur chargement icône : {e}")
 
@@ -837,7 +838,3 @@ def lancer():
         root.after(200, app.demander_dossier)
 
     root.mainloop()
-
-
-if __name__ == "__main__":
-    lancer()
