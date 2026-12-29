@@ -1,5 +1,9 @@
-# Les scripts Windows gardent leurs fins de ligne CRLF
+# Fins de ligne LF pour tous les fichiers de texte, quel que soit le système
+* text=auto eol=lf
+
+# Les scripts Windows ont besoin de CRLF
 *.bat text eol=crlf
 
-# Les scripts shell gardent des fins de ligne LF
-*.sh text eol=lf
+# Jamais convertis
+*.ico binary
+*.png binary
