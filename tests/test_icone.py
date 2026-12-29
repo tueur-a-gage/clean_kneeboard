@@ -1,9 +1,6 @@
-from pathlib import Path
-
 from PIL import Image
 
-RACINE = Path(__file__).resolve().parent.parent
-ICONE = RACINE / "src" / "clean_kneeboard" / "ressources" / "icone.ico"
+from clean_kneeboard.chemins import ICONE
 
 
 # Une taille par usage de Windows, avec le logo visible sur un fond transparent

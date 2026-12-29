@@ -11,9 +11,17 @@ Le code est dans le paquet `src/clean_kneeboard/` :
 - `metier.py` : opérations sur les fichiers, sans dépendance à Tkinter
 - `detection.py` : recherche du dossier de DCS dans le registre de Windows, en lecture seule
 - `config.py` : lecture et écriture de `config.json`, journal des erreurs
-- `affichage.py` : interface Tkinter
-- `themes.py` : couleurs et logos des thèmes
+- `installation.py` : dossier de DCS, ses terrains et les textes qui décrivent son état, sans dépendance à Tkinter
+- `chemins.py` : emplacement des images
+- `lancement.py` : ouverture de l'application, appelée par `__main__.py`
+- `interface/` : interface Tkinter
+  - `application.py` : assemble les panneaux et relie leurs actions à `metier.py`
+  - `entete.py`, `panneau_terrains.py`, `panneau_cartes.py`, `apercu.py`, `logo.py`, `messages.py`, `panneau_dossier.py` : un panneau par module
+  - `apparence.py`, `themes.py`, `icones.py`, `infobulle.py` : couleurs, dessin et bulles d'aide
+  - `resultats.py`, `signalement.py` : texte du résultat d'une action, erreurs imprévues
 - `ressources/` : images livrées dans l'exe
+
+Les panneaux ne se connaissent pas entre eux et n'utilisent pas `Application` : ils reçoivent à leur création les fonctions à appeler. Une nouvelle partie de l'interface suit ce modèle, avec un fichier de test à son nom.
 
 Le reste du dépôt :
 
