@@ -1,4 +1,6 @@
 import os
+import stat
+import sys
 
 import pytest
 
@@ -58,10 +60,16 @@ def test_sauvegarde_perimee_remplacee(tmp_path, kneeboard, origin):
     assert (origin / "a.png").read_text() == "contenu a.png"
 
 
-def test_sauvegarde_identique_pas_dupliquee(tmp_path, kneeboard, origin):
+# Seule une sauvegarde périmée est remplacée : une sauvegarde identique n'est pas réécrite
+def test_sauvegarde_identique_pas_reecrite(tmp_path, kneeboard, origin, monkeypatch):
     origin.mkdir()
     (origin / "a.png").write_text("contenu a.png")
+    copies = []
+    copie_reelle = metier.shutil.copy2
+    monkeypatch.setattr(metier.shutil, "copy2",
+                        lambda src, dest: (copies.append(os.path.basename(src)), copie_reelle(src, dest)))
     supprimer_tout(tmp_path)
+    assert copies == ["b.png"]
     assert noms(origin) == ["a.png", "b.png"]
 
 
@@ -549,3 +557,87 @@ def test_nettoyer_conserve_les_mods_definis(tmp_path, kneeboard, origin):
     metier.nettoyer_tous_les_terrains(tmp_path, [TERRAIN])
     assert noms(kneeboard) == ["04_AD_Day_base.png", "mod_carte.png"]
     assert noms(origin) == ["a.png", "b.png"]
+
+
+# DCS réinstalle la carte pendant la restauration : elle fait foi, et n'est pas remplacée
+def test_carte_apparue_pendant_la_restauration(tmp_path, kneeboard, origin, monkeypatch):
+    creer(tmp_path, f"{TERRAIN}/Kneeboard_origin/c.png")
+    monkeypatch.setattr(metier, "supprimer_sauvegardes_perimees",
+                        lambda *args: (kneeboard / "c.png").write_text("version de DCS"))
+    resultat = metier.restaurer_fichiers(["c.png"], tmp_path, TERRAIN)
+    assert resultat.reussis == [] and "déjà pris" in resultat.echecs["c.png"]
+    assert (kneeboard / "c.png").read_text() == "version de DCS"
+    assert noms(origin) == ["c.png"]
+
+
+# Le dossier vide qui ne peut pas être supprimé n'empêche pas la restauration
+def test_dossier_de_sauvegarde_vide_impossible_a_supprimer(tmp_path, origin, monkeypatch):
+    def rmdir(chemin):
+        raise PermissionError("accès refusé")
+
+    creer(tmp_path, f"{TERRAIN}/Kneeboard_origin/a.png")
+    monkeypatch.setattr(metier.os, "rmdir", rmdir)
+    resultat = metier.restaurer_fichiers(["a.png"], tmp_path, TERRAIN)
+    assert (resultat.reussis, resultat.echecs) == (["a.png"], {})
+    assert noms(origin) == []
+
+
+# Le nom de la copie temporaire dépasse 255 caractères : la carte ne peut pas être sauvegardée
+def test_nom_trop_long_annule_la_suppression(tmp_path, kneeboard, origin):
+    long = "c" * 245 + ".png"
+    try:
+        (kneeboard / long).write_text("carte")
+    except OSError as e:
+        pytest.skip(f"chemins longs désactivés sur ce PC : {e}")
+    with pytest.raises(metier.SauvegardeErreur):
+        supprimer_tout(tmp_path)
+    assert noms(kneeboard) == ["04_AD_Day_base.png", "a.png", "b.png", long]
+    assert long not in noms(origin)
+
+
+# --- Comportement réel de Windows, que Linux ne reproduit pas ---
+
+windows = pytest.mark.skipif(sys.platform != "win32", reason="règles de fichiers de Windows")
+
+
+# Une carte ouverte, par exemple par DCS, ne peut pas être supprimée
+@windows
+def test_carte_verrouillee_sous_windows(tmp_path, kneeboard, origin):
+    with open(kneeboard / "a.png"):
+        resultat = supprimer_tout(tmp_path)
+    assert resultat.reussis == ["b.png"] and list(resultat.echecs) == ["a.png"]
+    assert (kneeboard / "a.png").read_text() == "contenu a.png"
+    assert noms(origin) == ["a.png", "b.png"]
+
+
+@windows
+def test_sauvegarde_verrouillee_sous_windows(tmp_path, kneeboard, origin):
+    supprimer_tout(tmp_path)
+    with open(origin / "a.png"):
+        resultat = metier.restaurer_fichiers(["a.png", "b.png"], tmp_path, TERRAIN)
+    assert resultat.reussis == ["a.png", "b.png"] and list(resultat.echecs) == ["a.png"]
+    assert noms(kneeboard) == ["04_AD_Day_base.png", "a.png", "b.png"]
+    assert noms(origin) == ["a.png"]
+
+
+# Windows refuse de supprimer un fichier en lecture seule : l'échec est signalé, rien n'est perdu
+@windows
+def test_carte_en_lecture_seule_sous_windows(tmp_path, kneeboard, origin):
+    os.chmod(kneeboard / "a.png", stat.S_IREAD)
+    try:
+        resultat = supprimer_tout(tmp_path)
+        assert resultat.reussis == ["b.png"] and list(resultat.echecs) == ["a.png"]
+        assert (kneeboard / "a.png").read_text() == (origin / "a.png").read_text() == "contenu a.png"
+    finally:
+        for dossier in (kneeboard, origin):
+            os.chmod(dossier / "a.png", stat.S_IWRITE)
+
+
+# Une sauvegarde dont le nom ne diffère que par la casse est celle de la même carte
+@windows
+def test_casse_des_noms_sous_windows(tmp_path, kneeboard, origin):
+    creer(tmp_path, f"{TERRAIN}/Kneeboard_origin/A.PNG")
+    resultat = metier.restaurer_fichiers(["A.PNG"], tmp_path, TERRAIN)
+    assert (resultat.reussis, resultat.perimees, resultat.echecs) == ([], ["A.PNG"], {})
+    assert (kneeboard / "a.png").read_text() == "contenu a.png"
+    assert not origin.exists()
