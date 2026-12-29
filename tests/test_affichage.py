@@ -3,11 +3,26 @@ import re
 import sys
 import time
 import tkinter as tk
+from tkinter import filedialog, messagebox, ttk
 from types import SimpleNamespace
 
 import pytest
+from PIL import Image
 
-from clean_kneeboard import affichage, config, metier, themes
+from clean_kneeboard import (
+    actions,
+    affichage,
+    apparence,
+    choix_dossier,
+    config,
+    fenetre,
+    images,
+    infobulle,
+    lancement,
+    metier,
+    signalement,
+    themes,
+)
 
 ESSAIS_FENETRE = 3
 
@@ -45,7 +60,7 @@ def root(monkeypatch):
 # Les suppressions et restaurations se font sans demander de confirmation
 @pytest.fixture(autouse=True)
 def sans_confirmation(monkeypatch):
-    monkeypatch.setattr(affichage.messagebox, "askyesno",
+    monkeypatch.setattr(messagebox, "askyesno",
                         lambda *args, **kwargs: pytest.fail("confirmation demandée"))
 
 
@@ -71,7 +86,7 @@ def creer_app(root, dcs, terrains, monkeypatch):
             chemin.write_text(fichier)
         for terrain in terrains:
             (dossier_terrains / terrain).mkdir(exist_ok=True)
-        monkeypatch.setattr(affichage, "lister_terrains", lambda base_dir: list(terrains))
+        monkeypatch.setattr(choix_dossier, "lister_terrains", lambda base_dir: list(terrains))
         return affichage.Application(root, str(dcs))
 
     dossier_terrains = terrains
@@ -172,7 +187,7 @@ def test_changer_de_dossier(root, tmp_path, monkeypatch, choisi):
     (installation / "Mods" / "terrains" / "Syria" / "Kneeboard" / "s.png").write_text("s")
     app = affichage.Application(root, str(tmp_path / "absent"))
 
-    monkeypatch.setattr(affichage.filedialog, "askdirectory", lambda **kwargs: str(installation / choisi))
+    monkeypatch.setattr(filedialog, "askdirectory", lambda **kwargs: str(installation / choisi))
     app.choisir_dossier()
 
     assert app.dossier_dcs == str(installation)
@@ -181,13 +196,13 @@ def test_changer_de_dossier(root, tmp_path, monkeypatch, choisi):
     assert app.label_etat_dossier.cget("text") == "✔ 1 terrain trouvé, 1 avec des cartes"
     assert couleur(app.label_etat_dossier, "foreground") == app.palette()["succes"].lower()
     assert etat(app) == ("Syria", ("s.png",), ())
-    assert affichage.charger_dossier() == str(installation)
+    assert config.charger_dossier() == str(installation)
 
 
 def test_choix_de_dossier_annule(root, tmp_path, monkeypatch):
     monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
     app = affichage.Application(root, str(tmp_path / "absent"))
-    monkeypatch.setattr(affichage.filedialog, "askdirectory", lambda **kwargs: "")
+    monkeypatch.setattr(filedialog, "askdirectory", lambda **kwargs: "")
     app.choisir_dossier()
     assert app.dossier_dcs == str(tmp_path / "absent")
     assert not (tmp_path / "appdata").exists()
@@ -208,7 +223,7 @@ def test_titre(creer_app):
 @pytest.mark.parametrize("version, texte", [("1.3.0", "by Tag, version 1.3.0"),
                                              ("dev", "by Tag, version de développement")])
 def test_numero_de_version(root, tmp_path, monkeypatch, version, texte):
-    monkeypatch.setattr(affichage, "VERSION", version)
+    monkeypatch.setattr(fenetre, "VERSION", version)
     app = affichage.Application(root, str(tmp_path))
     assert app.label_version.cget("text") == texte
     # En haut à droite, sur la ligne du titre
@@ -230,12 +245,12 @@ def test_couleur_de_l_etat_du_dossier_selon_le_theme(root, tmp_path, creer_app):
 
 def creer_image(chemin, taille):
     chemin.parent.mkdir(parents=True, exist_ok=True)
-    affichage.Image.new("RGB", taille, "white").save(chemin)
+    Image.new("RGB", taille, "white").save(chemin)
 
 
 def test_apercu_garde_les_proportions():
-    image = affichage.Image.new("RGB", (100, 200))
-    assert affichage.redimensionner_apercu(image).size == (335, 670)
+    image = Image.new("RGB", (100, 200))
+    assert images.redimensionner_apercu(image).size == (335, 670)
 
 
 def test_cadre_d_apercu_garde_sa_taille(creer_app, terrains, root):
@@ -341,10 +356,10 @@ def couleur(widget, option):
 
 
 def palette(nom):
-    return affichage.THEMES[nom].palette
+    return themes.THEMES[nom].palette
 
 
-@pytest.mark.parametrize("nom", [nom for nom, theme in affichage.THEMES.items() if theme.palette])
+@pytest.mark.parametrize("nom", [nom for nom, theme in themes.THEMES.items() if theme.palette])
 def test_theme_applique_aux_widgets(creer_app, nom):
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
     app.appliquer_theme(nom)
@@ -374,7 +389,7 @@ def test_logo_selon_le_theme(creer_app, nom, logo):
 
 
 # Un logo plus haut que large, comme celui du GCM, ne doit pas agrandir la fenêtre
-@pytest.mark.parametrize("nom", list(affichage.THEMES))
+@pytest.mark.parametrize("nom", list(themes.THEMES))
 def test_logo_tient_dans_son_cadre(creer_app, nom):
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
     app.appliquer_theme(nom)
@@ -420,7 +435,7 @@ def test_choix_du_theme_memorise(creer_app, tmp_path, monkeypatch):
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
     app.combo_themes.set("VFA-103 Dark")
     app.theme_choisi()
-    assert affichage.charger_theme() == "VFA-103 Dark"
+    assert config.charger_theme() == "VFA-103 Dark"
     assert app.theme == "VFA-103 Dark"
 
 
@@ -618,8 +633,8 @@ def test_restaurer_tout(creer_app, terrains):
 def test_nettoyer_tout_signale_un_terrain_en_echec(creer_app, monkeypatch):
     app = creer_app("A/Kneeboard/a.png", "B/Kneeboard/b.png", terrains=["A", "B"])
     erreurs = []
-    monkeypatch.setattr(affichage.messagebox, "showerror", lambda titre, texte: erreurs.append(texte))
-    monkeypatch.setattr(affichage, "nettoyer_tous_les_terrains", lambda base_dir, terrains: affichage_resultat())
+    monkeypatch.setattr(messagebox, "showerror", lambda titre, texte: erreurs.append(texte))
+    monkeypatch.setattr(actions, "nettoyer_tous_les_terrains", lambda base_dir, terrains: affichage_resultat())
     app.nettoyer_tout()
     assert app.message_erreur
     assert app.label_message.cget("text") == "1 fichier(s) supprimé(s) sur 1 terrain(s). 1 échec(s)."
@@ -634,7 +649,7 @@ def affichage_resultat():
 def test_info_bulle(creer_app):
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
     app.appliquer_theme("VFA-103 Dark")
-    bulle = affichage.InfoBulle(app.bouton_retirer_tout, "Aide", app.palette)
+    bulle = infobulle.InfoBulle(app.bouton_retirer_tout, "Aide", app.palette)
     bulle.montrer()
     label = bulle.fenetre.winfo_children()[0]
     assert label.cget("text") == "Aide"
@@ -643,7 +658,7 @@ def test_info_bulle(creer_app):
     assert bulle.fenetre is None
 
 
-@pytest.mark.parametrize("nom", [nom for nom, theme in affichage.THEMES.items() if theme.palette])
+@pytest.mark.parametrize("nom", [nom for nom, theme in themes.THEMES.items() if theme.palette])
 def test_bouton_grise_lisible_dans_chaque_theme(creer_app, nom):
     app = creer_app("A/Kneeboard/04_AD_Day_a.png", terrains=["A"])
     app.check_terrains_vides.invoke()
@@ -657,7 +672,7 @@ def test_bouton_grise_lisible_dans_chaque_theme(creer_app, nom):
 def test_liste_des_terrains_aux_couleurs_du_theme(creer_app):
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
     app.appliquer_theme("VFA-103 Dark")
-    style = affichage.ttk.Style(app.root)
+    style = ttk.Style(app.root)
     assert style.lookup("Treeview", "background").lower() == palette("VFA-103 Dark")["surface"]
     assert style.lookup("Treeview.Heading", "background").lower() == palette("VFA-103 Dark")["bouton"]
 
@@ -666,16 +681,16 @@ def test_liste_des_terrains_aux_couleurs_du_theme(creer_app):
 def test_cadre_du_logo_de_taille_fixe(creer_app):
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
     cadre = app.label_logo.master
-    assert (int(cadre.cget("width")), int(cadre.cget("height"))) == affichage.TAILLE_LOGO
+    assert (int(cadre.cget("width")), int(cadre.cget("height"))) == images.TAILLE_LOGO
     assert not cadre.pack_propagate()
 
 
 # Les icônes des statuts sont dessinées, plus grandes que les symboles de la police,
 # dans les couleurs du thème
-@pytest.mark.parametrize("statut", list(affichage.LIBELLES))
+@pytest.mark.parametrize("statut", list(fenetre.LIBELLES))
 def test_icone_dessinee(statut):
-    icone = affichage.dessiner_icone(statut, (255, 0, 0))
-    assert icone.size == (affichage.TAILLE_ICONE, affichage.TAILLE_ICONE)
+    icone = images.dessiner_icone(statut, (255, 0, 0))
+    assert icone.size == (images.TAILLE_ICONE, images.TAILLE_ICONE)
     pixels = [p for p in icone.get_flattened_data() if p[3] > 200]
     assert pixels and all(p[:3] == (255, 0, 0) for p in pixels[:5])
 
@@ -687,7 +702,7 @@ def test_icones_et_hauteur_des_lignes_suivent_le_theme(creer_app):
     assert str(app.icones["nettoyé"]) != avant
     assert ligne(app, "B")[0] == "nettoyé"
     assert str(app.labels_totaux["nettoyé"].cget("image")) == str(app.icones["nettoyé"])
-    assert int(affichage.ttk.Style(app.root).lookup("Treeview", "rowheight")) == affichage.HAUTEUR_LIGNE
+    assert int(ttk.Style(app.root).lookup("Treeview", "rowheight")) == images.HAUTEUR_LIGNE
 
 
 def test_liste_des_cartes_des_mods(creer_app, terrains):
@@ -778,7 +793,7 @@ def test_logo_au_niveau_du_dossier(creer_app):
 # La liste des terrains montre au moins LIGNES_TERRAINS lignes, et s'étire jusqu'au logo
 def test_liste_des_terrains_jusqu_au_logo(creer_app):
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
-    assert affichage.LIGNES_TERRAINS == 15
+    assert fenetre.LIGNES_TERRAINS == 15
     assert int(app.arbre_terrains.cget("height")) == 15
     cadre_terrains = app.arbre_terrains.master.master
     for widget in (app.arbre_terrains, app.arbre_terrains.master, cadre_terrains):
@@ -789,7 +804,7 @@ def test_liste_des_terrains_jusqu_au_logo(creer_app):
 # La liste des cartes des mods montre 5 lignes, sans s'étirer ; les deux autres s'étirent
 def test_liste_des_mods_sur_cinq_lignes(creer_app):
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
-    assert int(app.listbox_mods.cget("height")) == affichage.LIGNES_MODS == 5
+    assert int(app.listbox_mods.cget("height")) == fenetre.LIGNES_MODS == 5
     assert not int(app.listbox_mods.master.pack_info()["expand"])
     for liste in (app.listbox_fichiers_a_supprimer, app.listbox_fichiers_a_restaurer):
         assert int(liste.master.pack_info()["expand"])
@@ -808,8 +823,8 @@ def test_message_long_passe_a_la_ligne(creer_app, root):
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
     app.afficher_message("Un message d'erreur très long " * 20, erreur=True)
     root.update_idletasks()
-    assert 0 < int(app.label_message.cget("wraplength")) <= affichage.LARGEUR_MESSAGE
-    assert app.label_message.winfo_reqwidth() <= affichage.LARGEUR_MESSAGE + 10
+    assert 0 < int(app.label_message.cget("wraplength")) <= fenetre.LARGEUR_MESSAGE
+    assert app.label_message.winfo_reqwidth() <= fenetre.LARGEUR_MESSAGE + 10
     app.ajuster_largeur_message(SimpleNamespace(width=300))
     assert int(app.label_message.cget("wraplength")) == 296
 
@@ -840,11 +855,11 @@ def test_terrain_illisible(creer_app, monkeypatch):
         return listdir(chemin)
 
     app = creer_app("A/Kneeboard/a.png", "B/Kneeboard/b.png", terrains=("A", "B"))
-    assert not app.labels_totaux[affichage.ILLISIBLE].winfo_manager()
-    monkeypatch.setattr(affichage.os, "listdir", lister)
+    assert not app.labels_totaux[metier.ILLISIBLE].winfo_manager()
+    monkeypatch.setattr(os, "listdir", lister)
     app.mettre_a_jour_listes()
     assert choix(app) == ("A", "B")
-    assert app.labels_totaux[affichage.ILLISIBLE].winfo_manager() == "grid"
+    assert app.labels_totaux[metier.ILLISIBLE].winfo_manager() == "grid"
     assert app.arbre_terrains.item("B", "values") == ("?", "?", "?")
     app.choisir_terrain("B")
     assert etat(app) == ("B", (), ())
@@ -859,22 +874,22 @@ def test_terrain_illisible(creer_app, monkeypatch):
 def erreurs(root, tmp_path, monkeypatch):
     messages = []
     monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
-    monkeypatch.setattr(affichage.messagebox, "showerror", lambda titre, texte, **options: messages.append(texte))
-    root.report_callback_exception = affichage.SignalerErreur(root)
+    monkeypatch.setattr(messagebox, "showerror", lambda titre, texte, **options: messages.append(texte))
+    root.report_callback_exception = signalement.SignalerErreur(root)
     return messages
 
 
 def lire_journal():
-    with open(affichage.chemin_journal(), encoding="utf-8") as f:
+    with open(config.chemin_journal(), encoding="utf-8") as f:
         return f.read()
 
 
 # L'exe n'a pas de console : une erreur imprévue doit être affichée et journalisée (#37)
 def test_erreur_imprevue_affichee_et_journalisee(root, erreurs, monkeypatch):
-    monkeypatch.setattr(affichage.sys, "stderr", None)
+    monkeypatch.setattr(sys, "stderr", None)
     tk.Button(root, command=lambda: 1 / 0).invoke()  # appel direct par Tcl, comme un clic
     assert len(erreurs) == 1
-    assert "ZeroDivisionError" in erreurs[0] and affichage.chemin_journal() in erreurs[0]
+    assert "ZeroDivisionError" in erreurs[0] and config.chemin_journal() in erreurs[0]
     assert "Traceback" in lire_journal()
 
 
@@ -882,7 +897,7 @@ def test_erreur_affichee_meme_sans_journal(root, erreurs, monkeypatch):
     def journaliser(texte):
         raise OSError("disque plein")
 
-    monkeypatch.setattr(affichage, "journaliser", journaliser)
+    monkeypatch.setattr(signalement, "journaliser", journaliser)
     tk.Button(root, command=lambda: 1 / 0).invoke()
     assert "ZeroDivisionError" in erreurs[0] and "disque plein" in erreurs[0]
 
@@ -896,7 +911,7 @@ def test_un_seul_message_d_erreur_a_la_fois(root, erreurs, monkeypatch):
         if len(erreurs) < 5:
             bouton.invoke()
 
-    monkeypatch.setattr(affichage.messagebox, "showerror", afficher)
+    monkeypatch.setattr(messagebox, "showerror", afficher)
     bouton.invoke()
     assert len(erreurs) == 1
     assert len(re.findall(r"^\d{4}-\d\d-\d\d ", lire_journal(), re.MULTILINE)) == 2
@@ -935,8 +950,8 @@ def test_aucun_dossier_de_dcs(root, tmp_path, monkeypatch):
 @pytest.mark.parametrize("connu, attendu", [(False, ["erreur", "choix"]), (True, ["choix"])])
 def test_demander_le_dossier_a_l_ouverture(root, tmp_path, monkeypatch, connu, attendu):
     appels = []
-    monkeypatch.setattr(affichage.messagebox, "showerror", lambda *args, **options: appels.append("erreur"))
-    monkeypatch.setattr(affichage.filedialog, "askdirectory", lambda **options: appels.append("choix") or "")
+    monkeypatch.setattr(messagebox, "showerror", lambda *args, **options: appels.append("erreur"))
+    monkeypatch.setattr(filedialog, "askdirectory", lambda **options: appels.append("choix") or "")
     app = affichage.Application(root, str(tmp_path / "absent") if connu else "")
     app.demander_dossier()
     assert appels == attendu
@@ -944,7 +959,7 @@ def test_demander_le_dossier_a_l_ouverture(root, tmp_path, monkeypatch, connu, a
 
 # Sans mod défini, la zone des messages le signale, sans fenêtre ni blocage (#39)
 def test_pas_de_mods_configures(root, dcs, terrains, monkeypatch):
-    monkeypatch.setattr(affichage.messagebox, "showerror", lambda *args, **options: pytest.fail("fenêtre ouverte"))
+    monkeypatch.setattr(messagebox, "showerror", lambda *args, **options: pytest.fail("fenêtre ouverte"))
     for terrain in ("A", "B"):
         (terrains / terrain / "Kneeboard").mkdir(parents=True)
         (terrains / terrain / "Kneeboard" / "a.png").write_text("a")
@@ -961,7 +976,7 @@ def test_pas_de_mods_configures(root, dcs, terrains, monkeypatch):
 # L'application s'ouvre même si son icône est illisible : seul ce test le signalerait
 @pytest.mark.skipif(sys.platform != "win32", reason="icônes .ico de Windows")
 def test_windows_lit_l_icone(root):
-    root.iconbitmap(affichage.ICONE)
+    root.iconbitmap(images.ICONE)
 
 
 # Chaque bouton lance son action, et pas celle d'un autre
@@ -1003,9 +1018,9 @@ def test_evenements_relies(creer_app, widget, evenement, methode):
 
 # La bulle ne s'ouvre pas si le pointeur est reparti avant la fin du délai
 def test_info_bulle_programmee_puis_annulee(creer_app, root, monkeypatch):
-    monkeypatch.setattr(affichage.InfoBulle, "DELAI", 1)
+    monkeypatch.setattr(infobulle.InfoBulle, "DELAI", 1)
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
-    bulle = affichage.InfoBulle(app.bouton_retirer_tout, "Aide", app.palette)
+    bulle = infobulle.InfoBulle(app.bouton_retirer_tout, "Aide", app.palette)
 
     def attendre():
         time.sleep(0.05)
@@ -1028,7 +1043,7 @@ def test_suppression_annulee_signalee(creer_app, terrains, erreurs, monkeypatch)
     def copie(src, dest):
         raise OSError("disque plein")
 
-    monkeypatch.setattr(affichage.messagebox, "showerror", lambda titre, texte: erreurs.append(texte))
+    monkeypatch.setattr(messagebox, "showerror", lambda titre, texte: erreurs.append(texte))
     monkeypatch.setattr(metier.shutil, "copy2", copie)
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
     app.supprimer_tous_les_fichiers()
@@ -1063,7 +1078,7 @@ def test_carte_selectionnee_disparue(creer_app, terrains):
 @pytest.mark.parametrize("nombre, suite", [(10, ""), (12, "... et 2 autre(s)")])
 def test_detail_des_echecs_limite(creer_app, monkeypatch, nombre, suite):
     textes = []
-    monkeypatch.setattr(affichage.messagebox, "showerror", lambda titre, texte: textes.append(texte))
+    monkeypatch.setattr(messagebox, "showerror", lambda titre, texte: textes.append(texte))
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
     app.afficher_resultat(metier.Resultat(echecs={f"{i}.png": "accès refusé" for i in range(nombre)}), "supprimé(s)")
     assert textes[0].count("accès refusé") == 10
@@ -1081,7 +1096,7 @@ def test_terrains_tous_masques(creer_app):
 def test_dossier_propose_pour_le_choix(root, tmp_path, monkeypatch, existe):
     dossier = tmp_path if existe else tmp_path / "absent"
     options = {}
-    monkeypatch.setattr(affichage.filedialog, "askdirectory", lambda **recues: options.update(recues) or "")
+    monkeypatch.setattr(filedialog, "askdirectory", lambda **recues: options.update(recues) or "")
     affichage.Application(root, str(dossier)).choisir_dossier()
     assert options["initialdir"] == (str(tmp_path) if existe else None)
     assert options["mustexist"]
@@ -1094,9 +1109,9 @@ def refuser(*args):
 # Le dossier choisi sert quand même, et l'utilisateur est prévenu
 def test_dossier_non_memorise(root, tmp_path, monkeypatch):
     avertissements = []
-    monkeypatch.setattr(affichage, "enregistrer_dossier", refuser)
-    monkeypatch.setattr(affichage.messagebox, "showwarning", lambda titre, texte: avertissements.append(texte))
-    monkeypatch.setattr(affichage.filedialog, "askdirectory", lambda **options: str(tmp_path))
+    monkeypatch.setattr(choix_dossier, "enregistrer_dossier", refuser)
+    monkeypatch.setattr(messagebox, "showwarning", lambda titre, texte: avertissements.append(texte))
+    monkeypatch.setattr(filedialog, "askdirectory", lambda **options: str(tmp_path))
     app = affichage.Application(root, "")
     app.choisir_dossier()
     assert app.dossier_dcs == str(tmp_path)
@@ -1104,7 +1119,7 @@ def test_dossier_non_memorise(root, tmp_path, monkeypatch):
 
 
 def test_theme_non_memorise(creer_app, monkeypatch):
-    monkeypatch.setattr(affichage, "enregistrer_theme", refuser)
+    monkeypatch.setattr(apparence, "enregistrer_theme", refuser)
     app = creer_app("A/Kneeboard/a.png", terrains=["A"])
     app.combo_themes.set("VFA-103 Dark")
     app.theme_choisi()
@@ -1162,7 +1177,7 @@ def lancer(root, tmp_path, monkeypatch):
     def executer(**contenu):
         if contenu:
             config.ecrire_config(contenu)
-        affichage.lancer()
+        lancement.lancer()
         return vu
 
     return executer
@@ -1173,7 +1188,7 @@ def test_premier_lancement(lancer):
     vu = lancer()
     assert '"prefixes_conserves": []' in vu.fichier.read_text(encoding="utf-8")
     assert (vu.theme, vu.dossier, vu.demandes) == ("Windows Light", "", 1)
-    assert isinstance(vu.signaler, affichage.SignalerErreur)
+    assert isinstance(vu.signaler, signalement.SignalerErreur)
 
 
 # Les réglages sont appliqués avant l'ouverture : sans cela, les cartes des mods seraient retirées
@@ -1194,7 +1209,7 @@ def test_lancement_sans_mod_defini(lancer, dcs, terrains):
 
 # config.json ne peut pas être écrit : l'application s'ouvre quand même
 def test_lancement_sans_pouvoir_ecrire_la_configuration(lancer, monkeypatch, capsys):
-    monkeypatch.setattr(affichage, "completer_config", refuser)
+    monkeypatch.setattr(lancement, "completer_config", refuser)
     assert lancer().demandes == 1
     assert "disque plein" in capsys.readouterr().out
 
@@ -1229,7 +1244,7 @@ def test_dossier_des_terrains_illisible_au_demarrage(root, dcs, terrains_illisib
     (autre / "Mods" / "terrains" / "Syria" / "Kneeboard").mkdir(parents=True)
     (autre / "Mods" / "terrains" / "Syria" / "Kneeboard" / "s.png").write_text("s")
     monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
-    monkeypatch.setattr(affichage.filedialog, "askdirectory", lambda **options: str(autre))
+    monkeypatch.setattr(filedialog, "askdirectory", lambda **options: str(autre))
     app.button_dossier.invoke()
     assert etat(app) == ("Syria", ("s.png",), ()) and app.dossier_valide
 

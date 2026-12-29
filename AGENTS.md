@@ -11,7 +11,14 @@ Le code est dans le paquet `src/clean_kneeboard/` :
 - `metier.py` : opérations sur les fichiers, sans dépendance à Tkinter
 - `detection.py` : recherche du dossier de DCS dans le registre de Windows, en lecture seule
 - `config.py` : lecture et écriture de `config.json`, journal des erreurs
-- `affichage.py` : interface Tkinter
+- `lancement.py` : ouverture de l'application, appelée par `__main__.py`
+- `affichage.py` : classe `Application`, qui met à jour les listes et réunit les parties de l'interface Tkinter, une par module :
+  - `fenetre.py` : création des widgets et zone des messages
+  - `apparence.py` : thème, logo et icônes des statuts
+  - `apercu.py` : aperçu de la fiche sélectionnée
+  - `choix_dossier.py` : choix et vérification du dossier de DCS
+  - `actions.py` : retirer et remettre les fiches
+- `images.py`, `infobulle.py`, `signalement.py` : dessin et tailles des images, bulles d'aide, erreurs imprévues
 - `themes.py` : couleurs et logos des thèmes
 - `ressources/` : images livrées dans l'exe
 
