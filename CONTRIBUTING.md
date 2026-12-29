@@ -19,15 +19,29 @@ Les règles détaillées, notamment celles qui protègent les fichiers de l'util
 
 ## Organisation du code
 
+Le code est dans le paquet `src/clean_kneeboard/` :
+
 | Fichier | Rôle |
 |---|---|
+| `__main__.py` | point d'entrée |
 | `metier.py` | opérations sur les fichiers, sans dépendance à l'interface |
-| `affichage.py` | interface Tkinter et lancement de l'application |
+| `affichage.py` | interface Tkinter, ouverture de la fenêtre |
 | `config.py` | lecture et écriture de `config.json`, journal des erreurs |
 | `detection.py` | recherche du dossier de DCS dans le registre de Windows |
 | `themes.py` | couleurs et logos des thèmes |
+| `version.py` | numéro de version affiché |
+| `ressources/` | icône et logos, livrés dans l'exe |
+
+Le reste du dépôt :
+
+| Emplacement | Rôle |
+|---|---|
 | `tests/` | tests `pytest` |
-| `scripts/` | numéro de version et icône |
+| `scripts/` | génération de l'exe, téléchargement d'une release, numéro de version et icône |
+| `distribution/` | configuration PyInstaller et propriétés Windows de l'exe |
+| `pyproject.toml` | configuration de `pytest` et de `ruff` |
+| `requirements.txt`, `requirements-dev.txt` | dépendances de l'application et outils de développement |
+| `CleanKneeboard.bat` | lancement depuis les sources sous Windows |
 
 ## Développer
 
@@ -45,12 +59,12 @@ Les tests de l'interface sont ignorés s'il n'y a pas d'affichage graphique. Sou
 
 ## Lancer depuis les sources
 
-Sous Windows, avec Python 3 et les dépendances installées (`py -3 -m pip install -r requirements.txt`), `CleanKneeboard.bat` lance l'application.
+Sous Windows, avec Python 3 et les dépendances installées (`py -3 -m pip install -r requirements.txt`), `CleanKneeboard.bat` lance l'application. L'équivalent est `python -m clean_kneeboard`, avec le dossier `src` dans la variable `PYTHONPATH`.
 
 ## Ajouter un escadron
 
-1. Placer son logo dans le dossier `logos`, par exemple `logos/VMA-231.png`.
-2. Dans `themes.py`, définir sa palette sombre et/ou claire, sur le modèle de `VFA_103_DARK`, puis l'ajouter à `ESCADRONS`. Ses thèmes s'appellent `<nom> Dark` et `<nom> Light`.
+1. Placer son logo dans le dossier `src/clean_kneeboard/ressources/logos`, par exemple `VMA-231.png`.
+2. Dans `src/clean_kneeboard/themes.py`, définir sa palette sombre et/ou claire, sur le modèle de `VFA_103_DARK`, puis l'ajouter à `ESCADRONS`. Ses thèmes s'appellent `<nom> Dark` et `<nom> Light`.
 3. Lancer `python -m pytest` : les tests vérifient que le logo existe, que la palette est complète et que chaque texte a un contraste d'au moins 4.5:1 avec son fond.
 
 ## Changer l'icône
@@ -69,7 +83,7 @@ Chaque pull request et chaque commit sur `main` lancent les tests et génèrent 
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements-dev.txt
-build.bat
+scripts\build.bat
 ```
 
 L'exe est généré dans `dist\CleanKneeboard.exe`. Sous PowerShell, l'activation se fait avec `.venv\Scripts\Activate.ps1`, après avoir autorisé les scripts une fois avec `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser`.
@@ -91,8 +105,8 @@ GitHub Actions reporte le numéro dans les propriétés de l'exe et dans `versio
 Pour copier l'exe d'une release dans le dossier Windows, lancer depuis WSL :
 
 ```bash
-./update-exe.sh          # dernière release
-./update-exe.sh v1.0.0   # release précise
+./scripts/update-exe.sh          # dernière release
+./scripts/update-exe.sh v1.0.0   # release précise
 ```
 
 Le dossier de destination se change avec la variable `CLEAN_KNEEBOARD_DIR`.

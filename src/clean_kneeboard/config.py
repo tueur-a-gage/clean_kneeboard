@@ -2,8 +2,8 @@ import json
 import os
 from datetime import datetime
 
-from detection import detecter_dossier_dcs
-from metier import dossier_dcs_depuis
+from clean_kneeboard.detection import detecter_dossier_dcs
+from clean_kneeboard.metier import dossier_dcs_depuis
 
 # Thème tant que l'utilisateur n'en a pas choisi un autre : couleurs du système
 THEME_PAR_DEFAUT = "Windows Light"

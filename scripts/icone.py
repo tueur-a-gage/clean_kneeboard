@@ -7,8 +7,9 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 RACINE = Path(__file__).resolve().parent.parent
-LOGO = RACINE / "logos" / "3rd-Wing.png"
-ICONE = RACINE / "icone.ico"
+RESSOURCES = RACINE / "src" / "clean_kneeboard" / "ressources"
+LOGO = RESSOURCES / "logos" / "3rd-Wing.png"
+ICONE = RESSOURCES / "icone.ico"
 
 # Tailles utilisées par Windows. Le logo mesure 112 x 102 : l'agrandir le rendrait flou.
 TAILLES = (16, 24, 32, 48, 64, 128)

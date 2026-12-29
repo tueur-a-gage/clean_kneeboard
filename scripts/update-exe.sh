@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Télécharge CleanKneeboard.exe depuis une release GitHub vers le dossier Windows.
 #
-# Usage : ./update-exe.sh [version]
-#   ./update-exe.sh          dernière release
-#   ./update-exe.sh v1.0.0   release précise
+# Usage : ./scripts/update-exe.sh [version]
+#   ./scripts/update-exe.sh          dernière release
+#   ./scripts/update-exe.sh v1.0.0   release précise
 #
 # La variable CLEAN_KNEEBOARD_DIR remplace le dossier de destination.
 set -euo pipefail

@@ -3,7 +3,7 @@
 Le registre est seulement lu, jamais modifié."""
 import os
 
-from metier import dossier_terrains
+from clean_kneeboard.metier import dossier_terrains
 
 try:
     import winreg

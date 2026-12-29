@@ -6,11 +6,21 @@ Ces règles s'appliquent à tout agent (Claude Code, Codex, Copilot…) qui trav
 
 Application Tkinter pour Windows qui nettoie et restaure les kneeboards des terrains de DCS World.
 
+Le code est dans le paquet `src/clean_kneeboard/` :
+
 - `metier.py` : opérations sur les fichiers, sans dépendance à Tkinter
 - `detection.py` : recherche du dossier de DCS dans le registre de Windows, en lecture seule
+- `config.py` : lecture et écriture de `config.json`, journal des erreurs
 - `affichage.py` : interface Tkinter
+- `themes.py` : couleurs et logos des thèmes
+- `ressources/` : images livrées dans l'exe
+
+Le reste du dépôt :
+
 - `tests/` : tests `pytest`
-- `CleanKneeboard.spec` : seule configuration PyInstaller, utilisée par `build.bat` et par GitHub Actions
+- `scripts/` : génération de l'exe, téléchargement d'une release, numéro de version et icône
+- `distribution/CleanKneeboard.spec` : seule configuration PyInstaller, utilisée par `scripts/build.bat` et par GitHub Actions
+- `pyproject.toml` : configuration de `pytest` et de `ruff`
 
 Le développement se fait sous Linux/WSL. L'exe Windows est généré uniquement par GitHub Actions (`.github/workflows/build.yml`).
 
@@ -64,4 +74,4 @@ L'application agit sur l'installation DCS réelle de l'utilisateur. Une erreur p
 - `CHANGELOG.md` est organisé par version. Chaque pull request ajoute sa ligne dans « Non publié », avec un lien vers ses issues et vers elle-même, dans les mots de l'utilisateur.
 - Avant de créer un tag, une pull request renomme « Non publié » avec le numéro et la date de la version, puis ouvre une nouvelle section « Non publié » vide.
 - Une version se publie en poussant un tag `vX.Y.Z` sur un commit de `main` ; ailleurs, GitHub Actions refuse de la publier. GitHub Actions reporte le numéro dans l'exe et publie la release.
-- `./update-exe.sh` télécharge l'exe d'une release dans le dossier Windows de l'utilisateur.
+- `./scripts/update-exe.sh` télécharge l'exe d'une release dans le dossier Windows de l'utilisateur.

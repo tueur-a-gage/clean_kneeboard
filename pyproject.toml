@@ -1,0 +1,22 @@
+# Configuration des outils de développement. L'application est distribuée en exe et non comme un
+# paquet à installer : ses dépendances sont dans requirements.txt.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Les tests importent le paquet sans l'installer
+pythonpath = ["src"]
+
+# Analyse statique du code : « ruff check . »
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+src = ["src"]
+
+[tool.ruff.lint]
+# E et W : style, F : erreurs probables, B : pièges courants, I : ordre des imports,
+# S : sécurité
+select = ["E", "W", "F", "B", "I", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+# assert est la façon normale d'écrire un test avec pytest
+"tests/*" = ["S101"]
