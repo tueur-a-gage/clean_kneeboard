@@ -6,6 +6,10 @@ Les numéros de version suivent `vX.Y.Z` : Z pour une correction, Y pour une nou
 
 ## Non publié
 
+Rien pour l'instant.
+
+## [v1.4.2](https://github.com/tueur-a-gage/clean_kneeboard/releases/tag/v1.4.2) — 29 décembre 2026
+
 ### Corrections
 
 - L'application s'ouvre même si le dossier des terrains ne peut pas être lu, et permet d'en choisir un autre. (issue [#63](https://github.com/tueur-a-gage/clean_kneeboard/issues/63), PR [#65](https://github.com/tueur-a-gage/clean_kneeboard/pull/65))
