@@ -1200,3 +1200,49 @@ def test_lancement_sans_pouvoir_ecrire_la_configuration(lancer, monkeypatch, cap
     monkeypatch.setattr(affichage, "completer_config", refuser)
     assert lancer().demandes == 1
     assert "disque plein" in capsys.readouterr().out
+
+
+# Le dossier Mods\terrains existe, mais ne peut pas être lu
+@pytest.fixture
+def terrains_illisibles(terrains, monkeypatch):
+    listdir = os.listdir
+
+    def lister(chemin):
+        if str(chemin) == str(terrains):
+            raise PermissionError("accès refusé")
+        return listdir(chemin)
+
+    monkeypatch.setattr(metier.os, "listdir", lister)
+
+
+def verifier_dossier_illisible(app):
+    assert app.terrains == [] and etat(app) == ("", (), ())
+    assert app.label_etat_dossier.cget("text") == "✖ Mods\\terrains ne peut pas être lu"
+    assert not app.dossier_valide
+    message = app.label_message.cget("text")
+    assert "accès refusé" in message and "Changer de dossier…" in message and app.message_erreur
+    assert set(etats_des_boutons(app).values()) == {"disabled"}
+
+
+# L'application s'ouvre quand même, pour pouvoir choisir un autre dossier (#63)
+def test_dossier_des_terrains_illisible_au_demarrage(root, dcs, terrains_illisibles, tmp_path, monkeypatch):
+    app = affichage.Application(root, str(dcs))
+    verifier_dossier_illisible(app)
+    autre = tmp_path / "autre"
+    (autre / "Mods" / "terrains" / "Syria" / "Kneeboard").mkdir(parents=True)
+    (autre / "Mods" / "terrains" / "Syria" / "Kneeboard" / "s.png").write_text("s")
+    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    monkeypatch.setattr(affichage.filedialog, "askdirectory", lambda **options: str(autre))
+    app.button_dossier.invoke()
+    assert etat(app) == ("Syria", ("s.png",), ()) and app.dossier_valide
+
+
+# Un dossier illisible choisi ensuite ne laisse pas les terrains du précédent à l'écran (#63)
+def test_choisir_un_dossier_des_terrains_illisible(root, dcs, terrains_illisibles, tmp_path):
+    autre = tmp_path / "autre"
+    (autre / "Mods" / "terrains" / "Syria" / "Kneeboard").mkdir(parents=True)
+    (autre / "Mods" / "terrains" / "Syria" / "Kneeboard" / "s.png").write_text("s")
+    app = affichage.Application(root, str(autre))
+    assert etat(app)[0] == "Syria"
+    app.changer_dossier(str(dcs))
+    verifier_dossier_illisible(app)
