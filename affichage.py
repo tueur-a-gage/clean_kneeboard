@@ -796,7 +796,9 @@ class Application:
             self.afficher_apercu_fichier(os.path.join(self.base_dir, self.terrain_selectionne(), dossier, filename))
         self.mettre_a_jour_boutons()
 
-if __name__ == "__main__":
+
+# Ouvre l'application, et rend la main à sa fermeture
+def lancer():
     # Création de la fenêtre principale
     root = tk.Tk()
     root.report_callback_exception = SignalerErreur(root)
@@ -821,3 +823,7 @@ if __name__ == "__main__":
         root.after(200, app.demander_dossier)
 
     root.mainloop()
+
+
+if __name__ == "__main__":
+    lancer()

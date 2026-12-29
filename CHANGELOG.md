@@ -17,6 +17,7 @@ Les numéros de version suivent `vX.Y.Z` : Z pour une correction, Y pour une nou
 ### Interne
 
 - Le démarrage de l'exe sous Windows est vérifié à chaque modification. (issue [#50](https://github.com/tueur-a-gage/clean_kneeboard/issues/50), PR [#62](https://github.com/tueur-a-gage/clean_kneeboard/pull/62))
+- Audit des tests : les boutons, le lancement, les échecs signalés et les fichiers verrouillés ou en lecture seule sont maintenant vérifiés. (issue [#52](https://github.com/tueur-a-gage/clean_kneeboard/issues/52), PR [#64](https://github.com/tueur-a-gage/clean_kneeboard/pull/64))
 
 ## [v1.4.1](https://github.com/tueur-a-gage/clean_kneeboard/releases/tag/v1.4.1) — 23 décembre 2026
 

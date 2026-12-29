@@ -74,8 +74,10 @@ def test_configuration_invalide_ne_donne_aucun_dossier(appdata, contenu):
 
 def test_enregistrement_garde_les_accents(appdata):
     config.enregistrer_dossier("D:\\Jeux vidéo\\DCS World")
-    contenu = json.loads((appdata / "CleanKneeboard" / "config.json").read_text(encoding="utf-8"))
-    assert contenu == {"dossier_dcs": "D:\\Jeux vidéo\\DCS World"}
+    texte = (appdata / "CleanKneeboard" / "config.json").read_text(encoding="utf-8")
+    assert json.loads(texte) == {"dossier_dcs": "D:\\Jeux vidéo\\DCS World"}
+    # Lisible tel quel : l'utilisateur modifie ce fichier à la main
+    assert "Jeux vidéo" in texte
 
 
 def test_theme_par_defaut_sans_configuration():
