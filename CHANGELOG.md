@@ -9,7 +9,7 @@ Les numéros de version suivent `vX.Y.Z` : Z pour une correction, Y pour une nou
 ### Interne
 
 - Les fichiers du dépôt sont organisés selon les standards Python : code et images dans `src/`, configuration de l'exe dans `distribution/`, scripts dans `scripts/`. L'application ne change pas. (issue [#67](https://github.com/tueur-a-gage/clean_kneeboard/issues/67), PR [#68](https://github.com/tueur-a-gage/clean_kneeboard/pull/68))
-- Le code de l'interface est réparti en plusieurs modules, un par rôle. L'application ne change pas. (issue [#69](https://github.com/tueur-a-gage/clean_kneeboard/issues/69), PR [#71](https://github.com/tueur-a-gage/clean_kneeboard/pull/71))
+- Le code de l'interface est réparti en panneaux indépendants, testés séparément. L'application ne change pas. (issue [#69](https://github.com/tueur-a-gage/clean_kneeboard/issues/69), PR [#71](https://github.com/tueur-a-gage/clean_kneeboard/pull/71))
 
 ## [v1.4.2](https://github.com/tueur-a-gage/clean_kneeboard/releases/tag/v1.4.2) — 29 décembre 2026
 

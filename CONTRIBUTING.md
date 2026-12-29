@@ -25,27 +25,39 @@ Le code est dans le paquet `src/clean_kneeboard/` :
 |---|---|
 | `__main__.py` | point d'entrée |
 | `metier.py` | opérations sur les fichiers, sans dépendance à l'interface |
+| `installation.py` | dossier de DCS, ses terrains et les textes qui décrivent son état |
+| `chemins.py` | emplacement des images |
 | `lancement.py` | ouverture de l'application |
-| `affichage.py` | classe `Application` : réunit les parties de l'interface et met à jour les listes |
-| `fenetre.py` | création des widgets et zone des messages |
-| `apparence.py` | application du thème, logo et icônes des statuts |
-| `apercu.py` | aperçu de la fiche sélectionnée |
-| `choix_dossier.py` | choix et vérification du dossier de DCS |
-| `actions.py` | actions pour retirer et remettre les fiches |
-| `images.py` | emplacement, tailles et dessin des images |
-| `infobulle.py` | bulles d'aide des boutons |
-| `signalement.py` | message et journal des erreurs imprévues |
+| `interface/` | interface Tkinter, voir ci-dessous |
 | `config.py` | lecture et écriture de `config.json`, journal des erreurs |
 | `detection.py` | recherche du dossier de DCS dans le registre de Windows |
-| `themes.py` | couleurs et logos des thèmes |
 | `version.py` | numéro de version affiché |
 | `ressources/` | icône et logos, livrés dans l'exe |
+
+Dans `interface/`, `application.py` assemble les panneaux et relie leurs actions aux opérations de `metier.py`. Chaque panneau est un composant autonome : il ne connaît ni les autres panneaux ni `Application`, et reçoit à sa création les fonctions à appeler. Il se teste donc seul.
+
+| Fichier | Rôle |
+|---|---|
+| `application.py` | fenêtre principale |
+| `entete.py` | titre, choix du thème et version |
+| `panneau_terrains.py` | liste des terrains, totaux, « Nettoyer tout » et « Restaurer tout » |
+| `panneau_cartes.py` | listes des fiches du terrain et leurs boutons |
+| `apercu.py` | aperçu de la fiche sélectionnée |
+| `logo.py` | logo de l'escadron |
+| `messages.py` | zone des messages |
+| `panneau_dossier.py` | dossier de DCS et fenêtre pour le choisir |
+| `apparence.py` | application du thème courant |
+| `themes.py` | couleurs et logos des thèmes |
+| `icones.py` | icônes des statuts |
+| `infobulle.py` | bulles d'aide des boutons |
+| `resultats.py` | texte du résultat d'une action |
+| `signalement.py` | message et journal des erreurs imprévues |
 
 Le reste du dépôt :
 
 | Emplacement | Rôle |
 |---|---|
-| `tests/` | tests `pytest` |
+| `tests/` | tests `pytest` : un fichier par module, `test_application_*.py` pour l'application entière, `outils.py` et `conftest.py` pour les éléments communs |
 | `scripts/` | génération de l'exe, téléchargement d'une release, numéro de version et icône |
 | `distribution/` | configuration PyInstaller et propriétés Windows de l'exe |
 | `pyproject.toml` | configuration de `pytest` et de `ruff` |
@@ -73,7 +85,7 @@ Sous Windows, avec Python 3 et les dépendances installées (`py -3 -m pip insta
 ## Ajouter un escadron
 
 1. Placer son logo dans le dossier `src/clean_kneeboard/ressources/logos`, par exemple `VMA-231.png`.
-2. Dans `src/clean_kneeboard/themes.py`, définir sa palette sombre et/ou claire, sur le modèle de `VFA_103_DARK`, puis l'ajouter à `ESCADRONS`. Ses thèmes s'appellent `<nom> Dark` et `<nom> Light`.
+2. Dans `src/clean_kneeboard/interface/themes.py`, définir sa palette sombre et/ou claire, sur le modèle de `VFA_103_DARK`, puis l'ajouter à `ESCADRONS`. Ses thèmes s'appellent `<nom> Dark` et `<nom> Light`.
 3. Lancer `python -m pytest` : les tests vérifient que le logo existe, que la palette est complète et que chaque texte a un contraste d'au moins 4.5:1 avec son fond.
 
 ## Changer l'icône

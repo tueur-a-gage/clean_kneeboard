@@ -2,10 +2,10 @@
 import os
 import tkinter as tk
 
-from clean_kneeboard.affichage import Application
 from clean_kneeboard.config import charger_dossier, charger_prefixes, charger_theme, completer_config
+from clean_kneeboard.interface.application import Application
+from clean_kneeboard.interface.signalement import SignalerErreur
 from clean_kneeboard.metier import definir_prefixes_conserves
-from clean_kneeboard.signalement import SignalerErreur
 
 
 # Ouvre l'application, et rend la main à sa fermeture
@@ -30,7 +30,7 @@ def lancer():
     root.geometry(f"{width}x{height}+{x}+{y}")
 
     # Dossier absent : le demander dès l'ouverture de la fenêtre
-    if not os.path.isdir(app.base_dir):
+    if not os.path.isdir(app.installation.base_dir):
         root.after(200, app.demander_dossier)
 
     root.mainloop()

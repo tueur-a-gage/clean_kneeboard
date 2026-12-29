@@ -1,30 +1,9 @@
-"""Images de l'interface : ressources livrées avec l'application, tailles et icônes des statuts."""
-import os
-
-from PIL import Image, ImageDraw, ImageOps
+"""Icônes des statuts des terrains."""
+from PIL import Image, ImageDraw
 
 from clean_kneeboard.metier import D_ORIGINE, ILLISIBLE, NETTOYE, PARTIEL
 
-# Images livrées avec l'application : son icône, et les logos des escadrons et de la 3rd Wing
-DOSSIER_RESSOURCES = os.path.join(os.path.dirname(__file__), "ressources")
-ICONE = os.path.join(DOSSIER_RESSOURCES, "icone.ico")
-DOSSIER_LOGOS = os.path.join(DOSSIER_RESSOURCES, "logos")
-
-# Taille du cadre d'aperçu, et taille maximale de l'image, qui doit laisser
-# la place à la bordure et au titre du cadre
-TAILLE_CADRE_APERCU = (520, 700)
-TAILLE_MAX_APERCU = (500, 670)
-# Cadre où tient chaque logo, quelle que soit sa forme
-TAILLE_LOGO = (112, 112)
-
 TAILLE_ICONE = 18
-# Hauteur d'une ligne de la liste des terrains, pour que l'icône y tienne
-HAUTEUR_LIGNE = 26
-
-
-# Agrandit ou réduit l'image pour qu'elle tienne dans l'aperçu, sans la déformer
-def redimensionner_apercu(image):
-    return ImageOps.contain(image, TAILLE_MAX_APERCU, Image.LANCZOS)
 
 
 # Icône d'un statut, dans la couleur donnée (r, v, b) : coche, disque plein,
