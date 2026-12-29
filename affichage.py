@@ -209,7 +209,7 @@ class Application:
             print(f"Erreur chargement icône : {e}")
 
         # Terrains, et compteurs de leurs fiches
-        self.terrains = lister_terrains(self.base_dir)
+        self.charger_terrains()
         self.compteurs = {}
         # Terrain dont les fiches sont affichées
         self.terrain_affiche = ""
@@ -477,6 +477,16 @@ class Application:
         self.bouton_nettoyer_tout.config(state=etat(any(c.presentes for c in self.compteurs.values())))
         self.bouton_restaurer_tout.config(state=etat(any(c.retirees for c in self.compteurs.values())))
 
+    # Terrains du dossier de DCS. Un dossier illisible n'arrête pas l'application :
+    # l'utilisateur doit pouvoir en choisir un autre.
+    def charger_terrains(self):
+        self.erreur_terrains = ""
+        try:
+            self.terrains = lister_terrains(self.base_dir)
+        except OSError as e:
+            self.terrains = []
+            self.erreur_terrains = str(e)
+
     def message_aucun_terrain(self):
         if not self.dossier_dcs:
             return "Dossier de DCS World non trouvé.\nCliquez sur « Changer de dossier… » pour le choisir."
@@ -485,6 +495,8 @@ class Application:
         if not os.path.isdir(self.base_dir):
             return (f"Pas de dossier Mods\\terrains dans {self.dossier_dcs}\n"
                     "Choisissez le dossier d'installation de DCS World, par exemple S:\\DCS World.")
+        if self.erreur_terrains:
+            return f"Lecture des terrains impossible : {self.erreur_terrains}\nCliquez sur « Changer de dossier… »."
         if not self.terrains:
             return f"Aucun terrain dans {self.base_dir}"
         return (f"Aucun terrain avec des kneeboards dans {self.base_dir}\n"
@@ -521,7 +533,7 @@ class Application:
     def changer_dossier(self, dossier_dcs):
         self.dossier_dcs = dossier_dcs
         self.base_dir = dossier_terrains(dossier_dcs)
-        self.terrains = lister_terrains(self.base_dir)
+        self.charger_terrains()
         self.label_dossier.config(text=dossier_dcs)
         self.afficher_etat_dossier()
         self.mettre_a_jour_listes()
@@ -534,6 +546,8 @@ class Application:
             return "✖ Dossier introuvable", False
         if not os.path.isdir(self.base_dir):
             return "✖ Mods\\terrains introuvable : ce n'est pas un dossier DCS", False
+        if self.erreur_terrains:
+            return "✖ Mods\\terrains ne peut pas être lu", False
         pluriel = "s" if len(self.terrains) > 1 else ""
         texte = f"✔ {len(self.terrains)} terrain{pluriel} trouvé{pluriel}"
         if self.terrains:

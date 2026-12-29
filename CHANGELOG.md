@@ -6,6 +6,10 @@ Les numéros de version suivent `vX.Y.Z` : Z pour une correction, Y pour une nou
 
 ## Non publié
 
+### Corrections
+
+- L'application s'ouvre même si le dossier des terrains ne peut pas être lu, et permet d'en choisir un autre. (issue [#63](https://github.com/tueur-a-gage/clean_kneeboard/issues/63), PR [#65](https://github.com/tueur-a-gage/clean_kneeboard/pull/65))
+
 ### Sécurité
 
 - Chaque release a une attestation de provenance, qui prouve que l'exe a été généré par ce dépôt ; le README explique comment la vérifier. Les failles du code sont recherchées à chaque modification et chaque semaine. (issue [#53](https://github.com/tueur-a-gage/clean_kneeboard/issues/53), PR [#60](https://github.com/tueur-a-gage/clean_kneeboard/pull/60))
