@@ -1,0 +1,25 @@
+name: Proposer une amélioration
+description: Une nouveauté, un changement, ou un escadron à ajouter.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de vérifier d'abord que l'idée n'est pas [déjà proposée](https://github.com/tueur-a-gage/clean_kneeboard/issues?q=is%3Aissue).
+  - type: textarea
+    id: besoin
+    attributes:
+      label: Besoin
+      description: Ce qui manque ou ce qui gêne aujourd'hui, et dans quelle situation.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Solution envisagée
+      description: Facultatif. Pour un escadron, joindre son logo et indiquer ses couleurs.
+  - type: textarea
+    id: complement
+    attributes:
+      label: Autres informations
+      description: Captures d'écran, liens, autres solutions possibles.

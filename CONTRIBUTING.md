@@ -4,7 +4,7 @@ Ce document s'adresse à ceux qui veulent modifier l'application. Son utilisatio
 
 ## Proposer une modification
 
-1. Pour un bug ou une idée, vérifier d'abord qu'une [issue](../../issues) n'existe pas déjà, sinon en ouvrir une.
+1. Pour un bug ou une idée, vérifier d'abord qu'une [issue](../../issues) n'existe pas déjà, sinon en ouvrir une avec le modèle proposé. Pour une faille de sécurité, suivre la [politique de sécurité](SECURITY.md).
 2. Créer une branche à partir de `main`.
 3. Faire la modification, avec un test. Pour un bug, le test doit échouer sans la correction.
 4. Vérifier que `python -m pytest` et `ruff check .` passent.

@@ -69,6 +69,7 @@ L'application agit sur l'installation DCS réelle de l'utilisateur. Une erreur p
 - Ne fusionner une pull request, créer un tag ou publier une release qu'à la demande explicite de l'utilisateur.
 - Tout problème trouvé et non corrigé immédiatement devient une issue, avec un label de type (`bug`, `enhancement`, `documentation`), un label de priorité (`priorité: haute`, `priorité: moyenne`, `priorité: basse`) et, si besoin, un label de domaine (`perte de données`, `interface`, `qualité`, `build`).
 - Avant de créer une issue, vérifier qu'elle n'existe pas déjà.
+- `gh` n'applique pas les modèles de `.github/` quand le texte est fourni : en reprendre les rubriques.
 
 ## Fichiers
 

@@ -1,0 +1,74 @@
+name: Signaler un bug
+description: L'application ne fait pas ce qu'elle devrait, ou affiche une erreur.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de vérifier d'abord que le problème n'est pas [déjà signalé](https://github.com/tueur-a-gage/clean_kneeboard/issues?q=is%3Aissue).
+
+        Cette page est publique. Pour une faille de sécurité, utiliser le [signalement privé](https://github.com/tueur-a-gage/clean_kneeboard/security/advisories/new).
+
+        **Des cartes ont disparu ?** Ne pas supprimer les dossiers `Kneeboard_origin` : ils contiennent les sauvegardes.
+  - type: input
+    id: version
+    attributes:
+      label: Version de l'application
+      description: Affichée en haut à droite de la fenêtre.
+      placeholder: "1.4.2"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Version de Windows
+      placeholder: Windows 11
+    validations:
+      required: true
+  - type: dropdown
+    id: cartes
+    attributes:
+      label: Des cartes ont-elles été perdues ?
+      description: Des cartes absentes à la fois de `Kneeboard` et de `Kneeboard_origin`.
+      options:
+        - "Non"
+        - "Oui"
+        - Je ne sais pas
+    validations:
+      required: true
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Étapes pour reproduire le problème
+      placeholder: |
+        1. Choisir le terrain Syria
+        2. Cliquer sur « Nettoyer tout »
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: attendu
+    attributes:
+      label: Résultat attendu
+    validations:
+      required: true
+  - type: textarea
+    id: obtenu
+    attributes:
+      label: Résultat obtenu
+      description: Avec le message affiché. Une capture d'écran peut être collée ici.
+    validations:
+      required: true
+  - type: textarea
+    id: journal
+    attributes:
+      label: Contenu de erreurs.log
+      description: >-
+        Le fichier `%APPDATA%\CleanKneeboard\erreurs.log`, s'il existe. Le relire avant de le coller :
+        il peut contenir des chemins de l'ordinateur, avec le nom de l'utilisateur.
+      render: text
+  - type: textarea
+    id: complement
+    attributes:
+      label: Autres informations
+      description: Par exemple les mods de kneeboards installés, ou le contenu de `config.json`.
