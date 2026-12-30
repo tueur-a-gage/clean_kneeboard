@@ -10,6 +10,7 @@ Les numéros de version suivent `vX.Y.Z` : Z pour une correction, Y pour une nou
 
 - « Pas de mods configurés » s'affiche en rouge et en gras en haut de la fenêtre, et y reste tant qu'aucun mod n'est configuré. (issue [#78](https://github.com/tueur-a-gage/clean_kneeboard/issues/78), PR [#81](https://github.com/tueur-a-gage/clean_kneeboard/pull/81))
 - Le numéro de version est affiché seul en haut à droite ; « by Tag » passe dans le coin en bas à gauche de la fenêtre. (issue [#79](https://github.com/tueur-a-gage/clean_kneeboard/issues/79), PR [#82](https://github.com/tueur-a-gage/clean_kneeboard/pull/82))
+- Le bouton « Mods… » permet de choisir les mods dont les cartes sont conservées, sans ouvrir `config.json` ni relancer l'application. Minsky Day et Minsky Night sont proposés d'avance, sans être cochés ; d'autres mods s'ajoutent dans `config.json`. Les préfixes déjà définis sont repris automatiquement. (issue [#80](https://github.com/tueur-a-gage/clean_kneeboard/issues/80), PR [#83](https://github.com/tueur-a-gage/clean_kneeboard/pull/83))
 
 ## [v1.4.3](https://github.com/tueur-a-gage/clean_kneeboard/releases/tag/v1.4.3) — 29 décembre 2026
 

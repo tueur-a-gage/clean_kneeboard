@@ -10,13 +10,14 @@ Le code est dans le paquet `src/clean_kneeboard/` :
 
 - `metier.py` : opérations sur les fichiers, sans dépendance à Tkinter
 - `detection.py` : recherche du dossier de DCS dans le registre de Windows, en lecture seule
+- `mods.py` : mods connus et conversion de l'ancienne liste de préfixes, sans dépendance à Tkinter
 - `config.py` : lecture et écriture de `config.json`, journal des erreurs
 - `installation.py` : dossier de DCS, ses terrains et les textes qui décrivent son état, sans dépendance à Tkinter
 - `chemins.py` : emplacement des images
 - `lancement.py` : ouverture de l'application, appelée par `__main__.py`
 - `interface/` : interface Tkinter
   - `application.py` : assemble les panneaux et relie leurs actions à `metier.py`
-  - `entete.py`, `panneau_terrains.py`, `panneau_cartes.py`, `apercu.py`, `logo.py`, `messages.py`, `panneau_dossier.py` : un panneau par module
+  - `entete.py`, `panneau_terrains.py`, `panneau_cartes.py`, `apercu.py`, `logo.py`, `messages.py`, `panneau_dossier.py`, `fenetre_mods.py` : un panneau par module
   - `apparence.py`, `themes.py`, `icones.py`, `infobulle.py` : couleurs, dessin et bulles d'aide
   - `resultats.py`, `signalement.py` : texte du résultat d'une action, erreurs imprévues
 - `ressources/` : images livrées dans l'exe
@@ -47,7 +48,7 @@ L'application agit sur l'installation DCS réelle de l'utilisateur. Une erreur p
 - N'écraser une sauvegarde de `Kneeboard_origin` que si elle est périmée, une fois la nouvelle copie vérifiée identique.
 - Ne supprimer une sauvegarde de `Kneeboard_origin` qu'après sa restauration, une fois la copie dans `Kneeboard` vérifiée identique, ou si elle est périmée. Le dossier `Kneeboard_origin` n'est supprimé que s'il est vide.
 - Ne jamais lancer l'application ni un test sur un vrai dossier DCS : les tests utilisent `tmp_path`.
-- Les fiches des mods, dont le nom commence par un des préfixes de `prefixes_conserves` (`config.json`), sont conservées lors de la suppression. Aucun préfixe n'est écrit dans le code : si aucun n'est défini, la ligne du haut de la fenêtre le signale en rouge, sans bloquer les actions.
+- Les fiches des mods, dont le nom commence par le préfixe d'un mod actif de la liste `mods` (`config.json`), sont conservées lors de la suppression. Seule la liste livrée, `MODS_LIVRES` dans `mods.py`, contient des préfixes : elle est écrite dans `config.json` s'il n'a pas de liste, sans aucun mod actif, et un mod que l'utilisateur en retire ne revient pas. Si aucun mod n'est actif, la ligne du haut de la fenêtre le signale en rouge, sans bloquer les actions.
 
 ## Tests
 

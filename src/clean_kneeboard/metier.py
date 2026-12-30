@@ -5,7 +5,7 @@ import shutil
 from dataclasses import dataclass, field
 
 # Préfixes des fiches ajoutées par les mods de kneeboards : elles sont conservées lors de la
-# suppression. Ils viennent tous de config.json, aucun n'est écrit dans le code.
+# suppression. Ce sont ceux des mods actifs de config.json.
 prefixes_conserves = ()
 
 

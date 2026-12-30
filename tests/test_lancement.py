@@ -54,8 +54,9 @@ def lancer(root, tmp_path, monkeypatch):
 # Premier lancement : config.json est créé et le dossier est demandé
 def test_premier_lancement(lancer):
     vu = lancer()
-    assert '"prefixes_conserves": []' in vu.fichier.read_text(encoding="utf-8")
+    assert '"nom": "Minsky Day"' in vu.fichier.read_text(encoding="utf-8")
     assert (vu.theme, vu.dossier, vu.demandes) == ("Windows Light", "", 1)
+    assert vu.alerte == "Pas de mods configurés"
     assert isinstance(vu.signaler, SignalerErreur)
 
 

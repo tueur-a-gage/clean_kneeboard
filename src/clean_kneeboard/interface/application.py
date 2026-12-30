@@ -1,14 +1,22 @@
 """Fenêtre principale : assemble les panneaux et relie leurs actions aux opérations de metier.py."""
 import os
 import tkinter as tk
+from dataclasses import replace
 from tkinter import messagebox
 
 from clean_kneeboard.chemins import ICONE
-from clean_kneeboard.config import THEME_PAR_DEFAUT, enregistrer_dossier, enregistrer_theme
+from clean_kneeboard.config import (
+    THEME_PAR_DEFAUT,
+    charger_mods,
+    enregistrer_dossier,
+    enregistrer_mod,
+    enregistrer_theme,
+)
 from clean_kneeboard.installation import Installation
 from clean_kneeboard.interface.apercu import TAILLE_CADRE_APERCU, Apercu
 from clean_kneeboard.interface.apparence import Apparence
 from clean_kneeboard.interface.entete import TITRE, Entete
+from clean_kneeboard.interface.fenetre_mods import FenetreMods
 from clean_kneeboard.interface.logo import Logo
 from clean_kneeboard.interface.messages import ZoneMessages
 from clean_kneeboard.interface.panneau_cartes import PanneauCartes
@@ -18,6 +26,7 @@ from clean_kneeboard.interface.resultats import detailler_echecs, resumer
 from clean_kneeboard.interface.themes import THEMES
 from clean_kneeboard.metier import (
     SauvegardeErreur,
+    definir_prefixes_conserves,
     lister_fichiers_a_restaurer,
     lister_fichiers_a_supprimer,
     lister_fichiers_conserves,
@@ -27,6 +36,7 @@ from clean_kneeboard.metier import (
     restaurer_tous_les_terrains,
     supprimer_fichiers,
 )
+from clean_kneeboard.mods import prefixes_actifs
 
 AUTEUR = "by Tag"
 
@@ -35,8 +45,10 @@ class Application:
     """Les panneaux ne se connaissent pas entre eux : ils signalent les actions de l'utilisateur
     à Application, qui agit sur les fichiers puis met à jour l'affichage."""
 
-    def __init__(self, root, dossier_dcs, theme=THEME_PAR_DEFAUT, erreur_config=""):
+    def __init__(self, root, dossier_dcs, theme=THEME_PAR_DEFAUT, mods=(), erreur_config=""):
         self.root = root
+        self.mods = list(mods)
+        definir_prefixes_conserves(prefixes_actifs(self.mods))
         # Problème des mods dans config.json, affiché tant qu'il n'y a pas d'autre message
         self.erreur_config = erreur_config
         self.installation = Installation(dossier_dcs)
@@ -58,7 +70,9 @@ class Application:
     # L'ordre de création est celui du passage d'un widget à l'autre avec la touche Tab.
     def creer_panneaux(self):
         palette = self.apparence.palette
-        self.entete = Entete(self.root, palette, sur_theme=self.choisir_theme)
+        self.entete = Entete(self.root, palette, sur_theme=self.choisir_theme,
+                             ouvrir_mods=lambda: self.fenetre_mods.ouvrir(self.mods))
+        self.fenetre_mods = FenetreMods(self.root, palette, sur_choix=self.choisir_mod)
         self.entete.cadre.pack(fill=tk.X, padx=10, pady=(10, 0))
 
         # Les listes des cartes ont une hauteur minimale et s'étirent : c'est l'aperçu qui fixe
@@ -159,6 +173,25 @@ class Application:
             enregistrer_theme(nom)
         except OSError as e:
             self.messages.afficher(f"Thème non mémorisé : {e}", erreur=True)
+
+    # --- Mods ---
+
+    # Mod coché ou décoché : pris en compte tout de suite et mémorisé. Aucun fichier n'est modifié :
+    # ses cartes changent seulement de liste.
+    def choisir_mod(self, mod, actif):
+        choisi = replace(mod, actif=actif)
+        self.mods = [choisi if (m.nom, m.prefixe) == (mod.nom, mod.prefixe) else m for m in self.mods]
+        definir_prefixes_conserves(prefixes_actifs(self.mods))
+        echec = ""
+        try:
+            enregistrer_mod(choisi)
+            # Un fichier illisible vient d'être remplacé : son erreur n'est plus d'actualité
+            self.erreur_config = charger_mods()[1]
+        except OSError as e:
+            echec = f"Choix des mods non mémorisé : {e}"
+        self.actualiser()
+        if echec:
+            self.messages.afficher(echec, erreur=True)
 
     # --- Dossier de DCS ---
 

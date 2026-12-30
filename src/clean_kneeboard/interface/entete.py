@@ -1,7 +1,8 @@
-"""Ligne du haut : le titre, le choix du thème, l'alerte sans mod configuré et le numéro de version."""
+"""Ligne du haut : le titre, le choix du thème, le bouton des mods, l'alerte sans mod et la version."""
 import tkinter as tk
 from tkinter import ttk
 
+from clean_kneeboard.interface.infobulle import InfoBulle
 from clean_kneeboard.interface.themes import THEMES
 from clean_kneeboard.version import VERSION
 
@@ -18,9 +19,10 @@ class Entete:
     """Le titre à gauche, le choix du thème aligné sur la colonne des cartes, la version à droite.
     Entre le thème et la version, une alerte tant qu'aucun mod n'est configuré.
 
-    sur_theme(nom) est appelée quand l'utilisateur choisit un thème."""
+    sur_theme(nom) est appelée quand l'utilisateur choisit un thème, ouvrir_mods() quand il
+    clique sur le bouton des mods."""
 
-    def __init__(self, parent, palette, sur_theme):
+    def __init__(self, parent, palette, sur_theme, ouvrir_mods):
         self.palette = palette
         self.cadre = tk.Frame(parent)
         self.cadre.grid_columnconfigure(2, weight=1)
@@ -32,6 +34,9 @@ class Entete:
         self.combo_themes = ttk.Combobox(ligne_theme, values=list(THEMES), state="readonly", width=15)
         self.combo_themes.pack(side=tk.LEFT)
         self.combo_themes.bind("<<ComboboxSelected>>", lambda event: sur_theme(self.combo_themes.get()))
+        self.bouton_mods = tk.Button(ligne_theme, text="Mods…", command=ouvrir_mods)
+        self.bouton_mods.pack(side=tk.LEFT, padx=(10, 0))
+        InfoBulle(self.bouton_mods, "Choisir les mods dont les cartes sont conservées", palette)
         # Sans « sticky », l'alerte est centrée dans sa colonne, qui prend la place restante
         self.label_alerte = tk.Label(self.cadre, text="", font=("Helvetica", 10, "bold"))
         self.label_alerte.grid(row=0, column=2)

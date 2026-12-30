@@ -30,6 +30,7 @@ Le code est dans le paquet `src/clean_kneeboard/` :
 | `lancement.py` | ouverture de l'application |
 | `interface/` | interface Tkinter, voir ci-dessous |
 | `config.py` | lecture et écriture de `config.json`, journal des erreurs |
+| `mods.py` | mods connus et conversion de l'ancienne liste de préfixes |
 | `detection.py` | recherche du dossier de DCS dans le registre de Windows |
 | `version.py` | numéro de version affiché |
 | `ressources/` | icône et logos, livrés dans l'exe |
@@ -39,13 +40,14 @@ Dans `interface/`, `application.py` assemble les panneaux et relie leurs actions
 | Fichier | Rôle |
 |---|---|
 | `application.py` | fenêtre principale |
-| `entete.py` | titre, choix du thème, alerte sans mod configuré et version |
+| `entete.py` | titre, choix du thème, bouton des mods, alerte sans mod configuré et version |
 | `panneau_terrains.py` | liste des terrains, totaux, « Nettoyer tout » et « Restaurer tout » |
 | `panneau_cartes.py` | listes des fiches du terrain et leurs boutons |
 | `apercu.py` | aperçu de la fiche sélectionnée |
 | `logo.py` | logo de l'escadron |
 | `messages.py` | zone des messages |
 | `panneau_dossier.py` | dossier de DCS et fenêtre pour le choisir |
+| `fenetre_mods.py` | fenêtre pour choisir les mods à conserver |
 | `apparence.py` | application du thème courant |
 | `themes.py` | couleurs et logos des thèmes |
 | `icones.py` | icônes des statuts |
