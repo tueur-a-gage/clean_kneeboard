@@ -39,7 +39,7 @@ Dans `interface/`, `application.py` assemble les panneaux et relie leurs actions
 | Fichier | Rôle |
 |---|---|
 | `application.py` | fenêtre principale |
-| `entete.py` | titre, choix du thème et version |
+| `entete.py` | titre, choix du thème, alerte sans mod configuré et version |
 | `panneau_terrains.py` | liste des terrains, totaux, « Nettoyer tout » et « Restaurer tout » |
 | `panneau_cartes.py` | listes des fiches du terrain et leurs boutons |
 | `apercu.py` | aperçu de la fiche sélectionnée |

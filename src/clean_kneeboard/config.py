@@ -119,14 +119,13 @@ def enregistrer_dossier(dossier):
 
 # Renvoie les préfixes saisis par l'utilisateur, et le problème à lui signaler (vide si
 # tout va bien). Le fichier est modifié à la main : un préfixe absent ou ignoré sans rien
-# dire ferait retirer les cartes d'un mod.
+# dire ferait retirer les cartes d'un mod. Une liste vide n'est pas une erreur : la ligne
+# du haut de la fenêtre signale qu'aucun mod n'est configuré.
 def charger_prefixes():
     contenu, erreur = lire_config()
     if erreur:
         return [], f"config.json est illisible, les mods sont ignorés : {erreur}"
     prefixes = contenu.get(CLE_PREFIXES, [])
-    if prefixes == []:
-        return [], "Pas de mods configurés"
     if not isinstance(prefixes, list):
         return [], f"config.json : « {CLE_PREFIXES} » doit être une liste entre crochets, par exemple [\"04_AD_Day\"]."
     valides = [p.strip() for p in prefixes if isinstance(p, str) and p.strip()]

@@ -10,6 +10,7 @@ from outils import choisir_terrain, choix, creer_image, declencher, etat, etats_
 from clean_kneeboard import metier
 from clean_kneeboard.chemins import ICONE
 from clean_kneeboard.interface.application import Application
+from clean_kneeboard.interface.themes import THEMES
 
 
 def test_titre(creer_app):
@@ -197,20 +198,50 @@ def test_terrain_illisible(creer_app, monkeypatch):
     assert app.messages.label.cget("text") == ""
 
 
-# Sans mod défini, la zone des messages le signale, sans fenêtre ni blocage (#39)
-def test_pas_de_mods_configures(root, dcs, terrains, monkeypatch):
+# Sans mod configuré, la ligne du haut le signale, sans fenêtre ni blocage (#39, #78)
+def test_pas_de_mods_configures(creer_app, monkeypatch):
     monkeypatch.setattr(messagebox, "showerror", lambda *args, **options: pytest.fail("fenêtre ouverte"))
+    metier.definir_prefixes_conserves([])
+    app = creer_app("A/Kneeboard/a.png", "B/Kneeboard/b.png", terrains=["A", "B"])
+    alerte = app.entete.label_alerte
+    assert (alerte.cget("text"), app.messages.label.cget("text")) == ("Pas de mods configurés", "")
+    assert etats_des_boutons(app)["nettoyer_tout"] == "normal"
+    # Le résultat d'une action ne la remplace pas
+    app.supprimer_tous_les_fichiers()
+    assert app.messages.label.cget("text") == "1 fichier(s) supprimé(s)."
+    assert alerte.cget("text") == "Pas de mods configurés"
+    # Elle disparaît dès qu'un mod est configuré
+    metier.definir_prefixes_conserves(["MOD_"])
+    app.actualiser()
+    assert alerte.cget("text") == ""
+
+
+# Les autres problèmes de config.json restent dans la zone des messages, jusqu'au résultat d'une action
+def test_erreur_de_configuration_dans_les_messages(root, dcs, terrains):
     for terrain in ("A", "B"):
         (terrains / terrain / "Kneeboard").mkdir(parents=True)
         (terrains / terrain / "Kneeboard" / "a.png").write_text("a")
-    app = Application(root, str(dcs), erreur_config="Pas de mods configurés")
-    assert app.messages.label.cget("text") == "Pas de mods configurés" and app.messages.erreur
-    # Le résultat d'une action le remplace, puis il revient
+    app = Application(root, str(dcs), erreur_config="config.json est illisible")
+    assert app.messages.label.cget("text") == "config.json est illisible" and app.messages.erreur
     app.supprimer_tous_les_fichiers()
     assert app.messages.label.cget("text") == "1 fichier(s) supprimé(s)."
     choisir_terrain(app, "B")
-    assert app.messages.label.cget("text") == "Pas de mods configurés"
-    assert etats_des_boutons(app)["nettoyer_tout"] == "normal"
+    assert app.messages.label.cget("text") == "config.json est illisible"
+
+
+# L'alerte tient dans la ligne du haut : elle n'élargit la fenêtre dans aucun thème
+@pytest.mark.parametrize("nom", THEMES)
+def test_alerte_sans_mod_n_elargit_pas_la_fenetre(creer_app, nom):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    app.appliquer_theme(nom)
+    app.root.update_idletasks()
+    # Fenêtre cachée : l'alignement du thème sur les cartes n'est pas toujours déjà fait
+    app.entete.aligner_theme(app.panneau_cartes.cadre.winfo_x())
+    app.root.update_idletasks()
+    largeur = app.root.winfo_reqwidth()
+    app.entete.signaler_mods(False)
+    app.root.update_idletasks()
+    assert app.root.winfo_reqwidth() == largeur
 
 
 # Le dossier de DCS est en bas à droite, sous l'aperçu.

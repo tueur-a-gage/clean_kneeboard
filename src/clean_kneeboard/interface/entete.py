@@ -1,4 +1,4 @@
-"""Ligne du haut : le titre, le choix du thème et le numéro de version."""
+"""Ligne du haut : le titre, le choix du thème, l'alerte sans mod configuré et le numéro de version."""
 import tkinter as tk
 from tkinter import ttk
 
@@ -6,6 +6,7 @@ from clean_kneeboard.interface.themes import THEMES
 from clean_kneeboard.version import VERSION
 
 TITRE = "Gestion des kneeboards de terrain"
+ALERTE_SANS_MOD = "Pas de mods configurés"
 
 
 # Numéro de version affiché en haut à droite
@@ -15,6 +16,7 @@ def texte_version():
 
 class Entete:
     """Le titre à gauche, le choix du thème aligné sur la colonne des cartes, la version à droite.
+    Entre le thème et la version, une alerte tant qu'aucun mod n'est configuré.
 
     sur_theme(nom) est appelée quand l'utilisateur choisit un thème."""
 
@@ -30,8 +32,11 @@ class Entete:
         self.combo_themes = ttk.Combobox(ligne_theme, values=list(THEMES), state="readonly", width=15)
         self.combo_themes.pack(side=tk.LEFT)
         self.combo_themes.bind("<<ComboboxSelected>>", lambda event: sur_theme(self.combo_themes.get()))
+        # Sans « sticky », l'alerte est centrée dans sa colonne, qui prend la place restante
+        self.label_alerte = tk.Label(self.cadre, text="", font=("Helvetica", 10, "bold"))
+        self.label_alerte.grid(row=0, column=2)
         self.label_version = tk.Label(self.cadre, text=texte_version(), anchor="e")
-        self.label_version.grid(row=0, column=2, sticky="e")
+        self.label_version.grid(row=0, column=3, sticky="e")
 
     # Place le choix du thème à cette distance du bord gauche : le titre occupe la première
     # colonne. Un titre plus large pousse le thème vers la droite.
@@ -40,6 +45,10 @@ class Entete:
         if self.cadre.winfo_exists():
             self.cadre.grid_columnconfigure(0, minsize=distance)
 
+    def signaler_mods(self, configures):
+        self.label_alerte.config(text="" if configures else ALERTE_SANS_MOD)
+
     def appliquer_theme(self, nom):
         self.label_titre.config(fg=self.palette()["titre"])
+        self.label_alerte.config(fg=self.palette()["erreur"])
         self.combo_themes.set(nom)
