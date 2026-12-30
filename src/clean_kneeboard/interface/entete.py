@@ -11,7 +11,7 @@ ALERTE_SANS_MOD = "Pas de mods configurés"
 
 # Numéro de version affiché en haut à droite
 def texte_version():
-    return "by Tag, " + ("version de développement" if VERSION == "dev" else f"version {VERSION}")
+    return "version de développement" if VERSION == "dev" else f"version {VERSION}"
 
 
 class Entete:
