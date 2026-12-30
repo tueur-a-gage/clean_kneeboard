@@ -6,6 +6,12 @@ Les numéros de version suivent `vX.Y.Z` : Z pour une correction, Y pour une nou
 
 ## Non publié
 
+Rien pour l'instant.
+
+## [v1.5.0](https://github.com/tueur-a-gage/clean_kneeboard/releases/tag/v1.5.0) — 30 décembre 2026
+
+> **À savoir avant de revenir à une version précédente** : la liste des mods de `config.json` change de format. Les versions 1.4.3 et antérieures ne la reconnaissent pas : il faut y ajouter de nouveau `prefixes_conserves` avant de nettoyer.
+
 ### Nouveautés
 
 - « Pas de mods configurés » s'affiche en rouge et en gras en haut de la fenêtre, et y reste tant qu'aucun mod n'est configuré. (issue [#78](https://github.com/tueur-a-gage/clean_kneeboard/issues/78), PR [#81](https://github.com/tueur-a-gage/clean_kneeboard/pull/81))
