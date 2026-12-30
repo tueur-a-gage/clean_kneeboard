@@ -21,6 +21,7 @@ from clean_kneeboard.metier import (
     lister_fichiers_a_restaurer,
     lister_fichiers_a_supprimer,
     lister_fichiers_conserves,
+    mods_configures,
     nettoyer_tous_les_terrains,
     restaurer_fichiers,
     restaurer_tous_les_terrains,
@@ -100,6 +101,7 @@ class Application:
     # Recompte les fiches de tous les terrains, puis affiche celles du terrain choisi
     def actualiser(self):
         self.apercu.vider()
+        self.entete.signaler_mods(mods_configures())
         # Le panneau choisit le terrain avant que les listes soient remplies, pour qu'elles
         # correspondent toujours au terrain sélectionné
         self.panneau_terrains.afficher(self.installation.compter())

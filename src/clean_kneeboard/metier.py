@@ -15,6 +15,11 @@ def definir_prefixes_conserves(prefixes):
     prefixes_conserves = tuple(p for p in prefixes if p)
 
 
+# Sans aucun mod, un nettoyage retire les cartes des mods avec celles de DCS
+def mods_configures():
+    return bool(prefixes_conserves)
+
+
 # Une fiche est conservée si son nom commence par un des préfixes, sans tenir
 # compte de la casse comme Windows
 def est_conservee(nom):

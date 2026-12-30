@@ -26,12 +26,15 @@ def test_numero_de_version(root, monkeypatch, version, texte):
     assert Entete(root, dict, print).label_version.cget("text") == texte
 
 
-# De gauche à droite : le titre, le choix du thème et le numéro de version
+# De gauche à droite : le titre, le choix du thème, l'alerte et le numéro de version
 def test_disposition(ligne_du_haut):
-    titre, theme, version = (w.grid_info() for w in (ligne_du_haut.label_titre, ligne_du_haut.combo_themes.master,
-                                                     ligne_du_haut.label_version))
-    assert titre["row"] == theme["row"] == version["row"] == 0
-    assert titre["column"] < theme["column"] < version["column"]
+    titre, theme, alerte, version = (w.grid_info() for w in (
+        ligne_du_haut.label_titre, ligne_du_haut.combo_themes.master, ligne_du_haut.label_alerte,
+        ligne_du_haut.label_version))
+    assert titre["row"] == theme["row"] == alerte["row"] == version["row"] == 0
+    assert titre["column"] < theme["column"] < alerte["column"] < version["column"]
+    # L'alerte est centrée dans la place restante
+    assert alerte["sticky"] == "" and ligne_du_haut.cadre.grid_columnconfigure(alerte["column"], "weight") == 1
     assert (theme["sticky"], version["sticky"]) == ("w", "e")
     assert ligne_du_haut.label_titre.cget("text") == "Gestion des kneeboards de terrain"
 
@@ -48,6 +51,18 @@ def test_appliquer_theme(ligne_du_haut, themes_choisis):
     assert ligne_du_haut.combo_themes.get() == "VFA-103 Dark"
     assert couleur(ligne_du_haut.label_titre, "foreground") == palette("VFA-103 Dark")["titre"]
     assert themes_choisis == []
+
+
+# En gras, et dans le rouge des erreurs du thème
+def test_alerte_sans_mod(ligne_du_haut):
+    alerte = ligne_du_haut.label_alerte
+    ligne_du_haut.appliquer_theme("VFA-103 Dark")
+    ligne_du_haut.signaler_mods(False)
+    assert alerte.cget("text") == "Pas de mods configurés"
+    assert "bold" in str(alerte.cget("font"))
+    assert couleur(alerte, "foreground") == palette("VFA-103 Dark")["erreur"]
+    ligne_du_haut.signaler_mods(True)
+    assert alerte.cget("text") == ""
 
 
 # La colonne du titre a la largeur demandée : le thème commence à cette distance du bord

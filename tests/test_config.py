@@ -149,13 +149,12 @@ def test_prefixes(appdata, contenu, prefixes):
     assert config.charger_prefixes() == (prefixes, "")
 
 
-# Aucun mod défini : l'utilisateur doit le savoir, ses cartes seraient retirées
+# Aucun mod défini n'est pas une erreur du fichier : c'est la ligne du haut qui le signale (#78)
 @pytest.mark.parametrize("contenu", [None, {}, {"theme": "VFA-103 Light"}, {"prefixes_conserves": []}])
-def test_aucun_mod_defini_signale(appdata, contenu):
+def test_aucun_mod_defini(appdata, contenu):
     if contenu is not None:
         ecrire_config(appdata, contenu)
-    prefixes, erreur = config.charger_prefixes()
-    assert (prefixes, erreur) == ([], "Pas de mods configurés")
+    assert config.charger_prefixes() == ([], "")
 
 
 @pytest.mark.parametrize("contenu, prefixes", [

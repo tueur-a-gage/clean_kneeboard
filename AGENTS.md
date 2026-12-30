@@ -47,7 +47,7 @@ L'application agit sur l'installation DCS réelle de l'utilisateur. Une erreur p
 - N'écraser une sauvegarde de `Kneeboard_origin` que si elle est périmée, une fois la nouvelle copie vérifiée identique.
 - Ne supprimer une sauvegarde de `Kneeboard_origin` qu'après sa restauration, une fois la copie dans `Kneeboard` vérifiée identique, ou si elle est périmée. Le dossier `Kneeboard_origin` n'est supprimé que s'il est vide.
 - Ne jamais lancer l'application ni un test sur un vrai dossier DCS : les tests utilisent `tmp_path`.
-- Les fiches des mods, dont le nom commence par un des préfixes de `prefixes_conserves` (`config.json`), sont conservées lors de la suppression. Aucun préfixe n'est écrit dans le code : si aucun n'est défini, la zone des messages le signale, sans bloquer les actions.
+- Les fiches des mods, dont le nom commence par un des préfixes de `prefixes_conserves` (`config.json`), sont conservées lors de la suppression. Aucun préfixe n'est écrit dans le code : si aucun n'est défini, la ligne du haut de la fenêtre le signale en rouge, sans bloquer les actions.
 
 ## Tests
 

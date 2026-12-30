@@ -34,6 +34,7 @@ def lancer(root, tmp_path, monkeypatch):
         vu.signaler = root.report_callback_exception
         vu.theme, vu.dossier = vu.app.apparence.theme, vu.app.installation.dossier
         vu.message = vu.app.messages.label.cget("text")
+        vu.alerte = vu.app.entete.label_alerte.cget("text")
 
     monkeypatch.setattr(Application, "__init__", __init__)
     monkeypatch.setattr(Application, "demander_dossier", demander)
@@ -65,13 +66,15 @@ def test_lancement_avec_une_configuration(lancer, dcs, terrains):
         (terrains / "A" / "Kneeboard" / nom).write_text(nom)
     vu = lancer(dossier_dcs=str(dcs), theme="VFA-103 Dark", prefixes_conserves=["MOD_"])
     assert (vu.theme, vu.dossier, vu.demandes, vu.message) == ("VFA-103 Dark", str(dcs), 0, "")
+    assert vu.alerte == ""
     assert metier.lister_fichiers_a_supprimer(str(terrains), "A") == ["04_AD_Day_a.png"]
 
 
 def test_lancement_sans_mod_defini(lancer, dcs, terrains):
     (terrains / "A" / "Kneeboard").mkdir(parents=True)
     (terrains / "A" / "Kneeboard" / "a.png").write_text("a")
-    assert lancer(dossier_dcs=str(dcs)).message == "Pas de mods configurés"
+    vu = lancer(dossier_dcs=str(dcs))
+    assert (vu.alerte, vu.message) == ("Pas de mods configurés", "")
 
 
 # config.json ne peut pas être écrit : l'application s'ouvre quand même
