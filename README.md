@@ -46,7 +46,7 @@ La liste est dans `%APPDATA%\CleanKneeboard\config.json`, que l'application cré
    }
    ```
 
-   Pour retirer un mod, supprimer sa ligne. Pour les retirer tous, laisser une liste vide : `"mods": []`. Si `mods` est absent du fichier, la liste livrée est remise.
+   L'application peut écrire un mod sur plusieurs lignes : cela ne change rien. Pour retirer un mod, supprimer tout son bloc, de `{` à `}`, et veiller à garder une virgule entre deux mods, mais pas après le dernier. Pour les retirer tous, laisser une liste vide : `"mods": []`. Si `mods` est absent du fichier, la liste livrée est remise.
 3. Relancer l'application.
 
 Les majuscules et les minuscules ne comptent pas. Choisir un préfixe assez long pour ne pas correspondre aussi à des cartes de DCS.
