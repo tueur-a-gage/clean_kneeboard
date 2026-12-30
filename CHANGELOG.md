@@ -6,7 +6,9 @@ Les numéros de version suivent `vX.Y.Z` : Z pour une correction, Y pour une nou
 
 ## Non publié
 
-Rien pour l'instant.
+### Interne
+
+- `update-exe.sh` dépose l'exe dans le dossier désigné par le lien symbolique `windows-folder`, propre à chaque poste, au lieu d'un chemin écrit dans le script. (PR [#85](https://github.com/tueur-a-gage/clean_kneeboard/pull/85))
 
 ## [v1.5.0](https://github.com/tueur-a-gage/clean_kneeboard/releases/tag/v1.5.0) — 30 décembre 2026
 

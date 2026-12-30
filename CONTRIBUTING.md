@@ -132,4 +132,8 @@ Pour copier l'exe d'une release dans le dossier Windows, lancer depuis WSL :
 ./scripts/update-exe.sh v1.0.0   # release précise
 ```
 
-Le dossier de destination se change avec la variable `CLEAN_KNEEBOARD_DIR`.
+Le dossier de destination est donné par le lien symbolique `windows-folder`, à créer une fois à la racine du dépôt. Il est propre à chaque poste et ignoré par Git. Sans lui, le script s'arrête et rappelle la commande :
+
+```bash
+ln -sfn "/mnt/c/Users/<nom>/CleanKneeboard" windows-folder
+```
