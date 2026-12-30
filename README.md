@@ -2,39 +2,58 @@
 
 Gère les kneeboards propres à chaque terrain de DCS World.
 
-Un mod manager peut ajouter dans DCS des kneeboards qui remplacent ceux des terrains, par exemple les fiches du [mod de Minsk](https://www.digitalcombatsimulator.com/en/files/3312200/). Il sait ajouter des fichiers mais pas en retirer : les fiches d'origine de DCS restent mélangées aux nouvelles. clean_kneeboard retire les fiches de DCS, en les sauvegardant, et conserve celles des mods.
+Un mod manager peut ajouter dans DCS des kneeboards qui remplacent ceux des terrains, par exemple les fiches du [mod Minsky](https://www.digitalcombatsimulator.com/en/files/3312200/). Il sait ajouter des fichiers mais pas en retirer : les fiches d'origine de DCS restent mélangées aux nouvelles. clean_kneeboard retire les fiches de DCS, en les sauvegardant, et conserve celles des mods.
 
 ## Démarrage rapide
 
 1. Télécharger `CleanKneeboard.exe` depuis la page [Releases](../../releases), et si besoin [le vérifier](#vérifier-lexe-téléchargé).
 2. Lancer l'application. Elle cherche le dossier de DCS World, et demande de le choisir si elle ne le trouve pas.
-3. Avec un mod de kneeboards, comme celui de Minsk, fermer l'application et [déclarer le mod](#définir-les-mods-à-conserver) **avant de nettoyer**. Sinon, ses cartes sont retirées avec celles de DCS.
+3. Avec un mod de kneeboards, comme Minsky, cliquer sur **Mods…** et [cocher le mod](#définir-les-mods-à-conserver) **avant de nettoyer**. Sinon, ses cartes sont retirées avec celles de DCS.
 4. Cliquer sur **Nettoyer tout**. Les cartes de DCS sont sauvegardées, puis retirées. **Restaurer tout** les remet.
 
 Les changements de chaque version sont dans le [journal des modifications](CHANGELOG.md).
 
 ## Définir les mods à conserver
 
-Les cartes d'un mod sont reconnues au début de leur nom. L'application n'en connaît aucun d'avance : chaque mod se déclare à la main dans `config.json`, y compris celui de Minsk. Tant qu'aucun mod n'est défini, « Pas de mods configurés » reste affiché en rouge en haut de la fenêtre ; les boutons fonctionnent normalement.
+Les cartes d'un mod sont reconnues au début de leur nom. Le bouton **Mods…**, en haut de la fenêtre, ouvre la liste des mods connus : cocher ceux dont les cartes doivent être conservées. Le choix est pris en compte et mémorisé tout de suite, sans relancer l'application.
 
-1. Lancer l'application une fois : elle crée `%APPDATA%\CleanKneeboard\config.json` s'il n'existe pas, et y ajoute les réglages absents. Puis la fermer.
-2. Ouvrir ce fichier avec le Bloc-notes et compléter la liste `prefixes_conserves`. Par exemple, pour les cartes de jour du [mod de Minsk](https://www.digitalcombatsimulator.com/en/files/3312200/), qui commencent par `04_AD_Day` :
+L'application est livrée avec les deux versions du [mod Minsky](https://www.digitalcombatsimulator.com/en/files/3312200/), non cochées :
+
+| Mod | Début du nom des cartes |
+|---|---|
+| Minsky Day | `04_AD_Day` |
+| Minsky Night | `04_AD_Night` |
+
+Tant qu'aucun mod n'est coché, « Pas de mods configurés » reste affiché en rouge en haut de la fenêtre ; les boutons fonctionnent normalement.
+
+**Un mod qui n'est pas coché n'est pas protégé** : ses cartes sont retirées comme celles de DCS, après avoir été sauvegardées dans `Kneeboard_origin`. Pour les remettre, cocher le mod puis les restaurer. Décocher un mod ne retire aucune carte : elles passent dans la liste des cartes de DCS, et le prochain nettoyage les retire.
+
+### Ajouter ou retirer un mod de la liste
+
+La liste est dans `%APPDATA%\CleanKneeboard\config.json`, que l'application crée à son premier lancement.
+
+1. Fermer l'application et ouvrir ce fichier avec le Bloc-notes.
+2. Modifier la liste `mods`. Chaque mod a un nom, le début du nom de ses cartes, et `actif`, qui vaut `true` s'il est coché et `false` sinon :
 
    ```json
    {
      "theme": "Windows Light",
-     "prefixes_conserves": ["04_AD_Day"]
+     "mods": [
+       {"nom": "Minsky Day", "prefixe": "04_AD_Day", "actif": true},
+       {"nom": "Minsky Night", "prefixe": "04_AD_Night", "actif": false},
+       {"nom": "Autre mod", "prefixe": "AUTRE_MOD_", "actif": true}
+     ]
    }
    ```
 
-   Pour plusieurs mods : `["04_AD_Day", "AUTRE_MOD_"]`.
-3. Relancer l'application : les cartes concernées passent dans la liste des cartes des mods.
-
-**Sans son préfixe, un mod n'est pas protégé** : ses cartes sont retirées comme celles de DCS, après avoir été sauvegardées dans `Kneeboard_origin`. Pour les remettre, définir le préfixe puis les restaurer.
+   L'application peut écrire un mod sur plusieurs lignes : cela ne change rien. Pour retirer un mod, supprimer tout son bloc, de `{` à `}`, et veiller à garder une virgule entre deux mods, mais pas après le dernier. Pour les retirer tous, laisser une liste vide : `"mods": []`. Si `mods` est absent du fichier, la liste livrée est remise.
+3. Relancer l'application.
 
 Les majuscules et les minuscules ne comptent pas. Choisir un préfixe assez long pour ne pas correspondre aussi à des cartes de DCS.
 
-Si le fichier contient une erreur, la zone des messages le signale : ne pas nettoyer les terrains avant de l'avoir corrigée. Si un réglage est enregistré entre-temps, le fichier invalide est gardé sous le nom `config.invalide.json`.
+La liste `prefixes_conserves` des versions précédentes est convertie au lancement : ses mods restent conservés.
+
+Si le fichier contient une erreur, la zone des messages le signale : ne pas nettoyer les terrains avant de l'avoir corrigée. Si un réglage est enregistré alors que le fichier est invalide, l'original est gardé sous le nom `config.invalide.json`.
 
 ## Utilisation
 
@@ -66,7 +85,7 @@ La fenêtre a trois colonnes.
 
 Sous la liste, le nombre de terrains de chaque statut. **Masquer les terrains sans rien à gérer** cache les terrains « – ». Puis deux boutons agissent sur tous les terrains :
 
-- **Nettoyer tout** retire les cartes de DCS de tous les terrains, sauf celles des mods définis dans `config.json` (voir [Définir les mods à conserver](#définir-les-mods-à-conserver)). Chaque carte est d'abord sauvegardée dans `Kneeboard_origin` ; si une sauvegarde échoue, rien n'est retiré de ce terrain, et les autres terrains sont nettoyés.
+- **Nettoyer tout** retire les cartes de DCS de tous les terrains, sauf celles des mods cochés (voir [Définir les mods à conserver](#définir-les-mods-à-conserver)). Chaque carte est d'abord sauvegardée dans `Kneeboard_origin` ; si une sauvegarde échoue, rien n'est retiré de ce terrain, et les autres terrains sont nettoyés.
 - **Restaurer tout** remet toutes les cartes d'origine sur tous les terrains, et vide `Kneeboard_origin`.
 
 **Au milieu, les cartes du terrain choisi.** En haut, les cartes de DCS présentes ; en dessous, les cartes retirées. Une carte apparaît dans une seule des deux listes. Tout en bas, sur cinq lignes, les cartes des mods installées dans `Kneeboard`, qui sont conservées : on peut les afficher, mais aucun bouton ne s'y applique. Entre les deux, quatre boutons, expliqués par une bulle d'aide au survol :

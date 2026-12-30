@@ -1,18 +1,14 @@
 import json
 import os
+import shutil
 from datetime import datetime
 
 from clean_kneeboard.detection import detecter_dossier_dcs
 from clean_kneeboard.metier import dossier_dcs_depuis
+from clean_kneeboard.mods import CLE_MODS, MODS_LIVRES, convertir, lire_mods, modifier_mod
 
 # Thème tant que l'utilisateur n'en a pas choisi un autre : couleurs du système
 THEME_PAR_DEFAUT = "Windows Light"
-
-# Clé de config.json : préfixes des cartes des mods, à conserver
-CLE_PREFIXES = "prefixes_conserves"
-
-# Réglages ajoutés à config.json au lancement s'ils n'y sont pas
-REGLAGES_PAR_DEFAUT = {"theme": THEME_PAR_DEFAUT, CLE_PREFIXES: []}
 
 # Au-delà de cette taille, en octets, le journal des erreurs recommence à zéro
 TAILLE_MAX_JOURNAL = 1_000_000
@@ -75,7 +71,7 @@ def ecrire_config(contenu):
 
 
 # Mémorise une valeur en gardant les autres ; lève OSError en cas d'échec. Un fichier
-# invalide est mis de côté : il contient peut-être des préfixes saisis par l'utilisateur.
+# invalide est mis de côté : il contient peut-être des mods saisis par l'utilisateur.
 def enregistrer_config(cle, valeur):
     contenu, erreur = lire_config()
     if erreur:
@@ -83,13 +79,14 @@ def enregistrer_config(cle, valeur):
     ecrire_config({**contenu, cle: valeur})
 
 
-# Au lancement, ajoute à config.json les réglages absents, avec leur valeur par défaut :
-# l'utilisateur n'a plus qu'à compléter la liste des préfixes. Un fichier invalide n'est
-# pas modifié ; lève OSError si l'écriture échoue.
+# Au lancement, ajoute à config.json le thème et la liste des mods s'ils sont absents, et
+# convertit les préfixes des versions précédentes. Un fichier invalide n'est pas modifié ;
+# lève OSError si l'écriture échoue.
 def completer_config():
     contenu, erreur = lire_config()
-    complet = {**contenu, **{c: v for c, v in REGLAGES_PAR_DEFAUT.items() if c not in contenu}}
-    if not erreur and complet != contenu:
+    converti, erreur_conversion = convertir(contenu)
+    complet = {"theme": THEME_PAR_DEFAUT, **converti}
+    if not erreur and not erreur_conversion and complet != contenu:
         ecrire_config(complet)
 
 
@@ -117,22 +114,26 @@ def enregistrer_dossier(dossier):
     enregistrer_config("dossier_dcs", dossier)
 
 
-# Renvoie les préfixes saisis par l'utilisateur, et le problème à lui signaler (vide si
-# tout va bien). Le fichier est modifié à la main : un préfixe absent ou ignoré sans rien
-# dire ferait retirer les cartes d'un mod. Une liste vide n'est pas une erreur : la ligne
-# du haut de la fenêtre signale qu'aucun mod n'est configuré.
-def charger_prefixes():
+# Renvoie les mods connus, et le problème à signaler à l'utilisateur (vide si tout va bien).
+# Le fichier est modifié à la main : un mod ignoré sans rien dire verrait ses cartes retirées.
+# Aucun mod actif n'est pas une erreur : la ligne du haut de la fenêtre le signale.
+def charger_mods():
     contenu, erreur = lire_config()
     if erreur:
-        return [], f"config.json est illisible, les mods sont ignorés : {erreur}"
-    prefixes = contenu.get(CLE_PREFIXES, [])
-    if not isinstance(prefixes, list):
-        return [], f"config.json : « {CLE_PREFIXES} » doit être une liste entre crochets, par exemple [\"04_AD_Day\"]."
-    valides = [p.strip() for p in prefixes if isinstance(p, str) and p.strip()]
-    if len(valides) < len(prefixes):
-        return valides, (f"config.json : « {CLE_PREFIXES} » contient un préfixe vide "
-                         "ou qui n'est pas un texte entre guillemets.")
-    return valides, ""
+        return list(MODS_LIVRES), f"config.json est illisible, les mods sont ignorés : {erreur}"
+    converti, erreur_conversion = convertir(contenu)
+    mods, erreur_mods = lire_mods(converti[CLE_MODS])
+    return mods, " ".join(e for e in (erreur_conversion, erreur_mods) if e)
+
+
+# Mémorise si ce mod est actif, sans toucher aux autres ; lève OSError en cas d'échec.
+# Si la liste des mods est à refaire, le fichier d'origine est gardé.
+def enregistrer_mod(mod):
+    contenu, erreur = lire_config()
+    converti, erreur_conversion = convertir(contenu)
+    if erreur or erreur_conversion:
+        shutil.copy2(chemin_config(), chemin_config_invalide())
+    ecrire_config({**converti, CLE_MODS: modifier_mod(converti[CLE_MODS], mod)})
 
 
 # Renvoie le nom du thème mémorisé, ou le thème par défaut

@@ -2,10 +2,9 @@
 import os
 import tkinter as tk
 
-from clean_kneeboard.config import charger_dossier, charger_prefixes, charger_theme, completer_config
+from clean_kneeboard.config import charger_dossier, charger_mods, charger_theme, completer_config
 from clean_kneeboard.interface.application import Application
 from clean_kneeboard.interface.signalement import SignalerErreur
-from clean_kneeboard.metier import definir_prefixes_conserves
 
 
 # Ouvre l'application, et rend la main à sa fermeture
@@ -17,9 +16,8 @@ def lancer():
         completer_config()
     except OSError as e:
         print(f"config.json non complété : {e}")
-    prefixes, erreur_config = charger_prefixes()
-    definir_prefixes_conserves(prefixes)
-    app = Application(root, charger_dossier(), charger_theme(), erreur_config)
+    mods, erreur_config = charger_mods()
+    app = Application(root, charger_dossier(), charger_theme(), mods, erreur_config)
 
     # Centrer la fenêtre principale
     root.update_idletasks()

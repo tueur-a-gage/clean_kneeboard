@@ -8,9 +8,12 @@ from outils import ouvrir_fenetre
 
 from clean_kneeboard import metier
 from clean_kneeboard.interface.application import Application
+from clean_kneeboard.mods import Mod
+
+# Mod Minsky Day, actif : la plupart des tests en ont besoin
+MODS_DES_TESTS = (Mod("Minsky Day", "04_AD_Day", True),)
 
 
-# Mod de Minsk, défini dans config.json par l'utilisateur : la plupart des tests en ont besoin
 @pytest.fixture(autouse=True)
 def prefixes_conserves(monkeypatch):
     monkeypatch.setattr(metier, "prefixes_conserves", ("04_AD_Day",))
@@ -56,14 +59,14 @@ def terrains(dcs):
 # Application ouverte sur ces fichiers, avec ces terrains
 @pytest.fixture
 def creer_app(root, dcs, terrains):
-    def creer(*fichiers, terrains=()):
+    def creer(*fichiers, terrains=(), mods=MODS_DES_TESTS):
         for fichier in fichiers:
             chemin = dossier_terrains / fichier
             chemin.parent.mkdir(parents=True, exist_ok=True)
             chemin.write_text(fichier)
         for terrain in terrains:
             (dossier_terrains / terrain).mkdir(exist_ok=True)
-        return Application(root, str(dcs))
+        return Application(root, str(dcs), mods=mods)
 
     dossier_terrains = terrains
 

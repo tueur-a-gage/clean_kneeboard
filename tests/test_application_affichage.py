@@ -11,6 +11,7 @@ from clean_kneeboard import metier
 from clean_kneeboard.chemins import ICONE
 from clean_kneeboard.interface.application import Application
 from clean_kneeboard.interface.themes import THEMES
+from clean_kneeboard.mods import MODS_LIVRES
 
 
 def test_titre(creer_app):
@@ -201,8 +202,7 @@ def test_terrain_illisible(creer_app, monkeypatch):
 # Sans mod configuré, la ligne du haut le signale, sans fenêtre ni blocage (#39, #78)
 def test_pas_de_mods_configures(creer_app, monkeypatch):
     monkeypatch.setattr(messagebox, "showerror", lambda *args, **options: pytest.fail("fenêtre ouverte"))
-    metier.definir_prefixes_conserves([])
-    app = creer_app("A/Kneeboard/a.png", "B/Kneeboard/b.png", terrains=["A", "B"])
+    app = creer_app("A/Kneeboard/a.png", "B/Kneeboard/b.png", terrains=["A", "B"], mods=MODS_LIVRES)
     alerte = app.entete.label_alerte
     assert (alerte.cget("text"), app.messages.label.cget("text")) == ("Pas de mods configurés", "")
     assert etats_des_boutons(app)["nettoyer_tout"] == "normal"
@@ -211,8 +211,7 @@ def test_pas_de_mods_configures(creer_app, monkeypatch):
     assert app.messages.label.cget("text") == "1 fichier(s) supprimé(s)."
     assert alerte.cget("text") == "Pas de mods configurés"
     # Elle disparaît dès qu'un mod est configuré
-    metier.definir_prefixes_conserves(["MOD_"])
-    app.actualiser()
+    app.choisir_mod(MODS_LIVRES[0], True)
     assert alerte.cget("text") == ""
 
 

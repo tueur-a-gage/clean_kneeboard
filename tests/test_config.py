@@ -3,6 +3,7 @@ import json
 import pytest
 
 from clean_kneeboard import config
+from clean_kneeboard.mods import MODS_LIVRES, Mod, prefixes_actifs
 
 
 @pytest.fixture(autouse=True)
@@ -117,7 +118,7 @@ def test_enregistrer_remplace_une_configuration_invalide(appdata):
     fichier.write_text("[]", encoding="utf-8")
     config.enregistrer_theme("VFA-103 Dark")
     assert config.charger_theme() == "VFA-103 Dark"
-    # Le fichier invalide est gardé : il peut contenir des préfixes saisis à la main
+    # Le fichier invalide est gardé : il peut contenir des mods saisis à la main
     assert (fichier.parent / "config.invalide.json").read_text(encoding="utf-8") == "[]"
 
 
@@ -139,74 +140,41 @@ def test_journal_trop_gros_recommence(monkeypatch):
     assert "nouvelle erreur" in contenu and "ancienne erreur" not in contenu
 
 
-# Préfixes ajoutés à la main dans config.json (#39)
-@pytest.mark.parametrize("contenu, prefixes", [
-    ({"prefixes_conserves": ["04_AD_Day"]}, ["04_AD_Day"]),
-    ({"prefixes_conserves": ["MOD_", " Carte_perso "]}, ["MOD_", "Carte_perso"]),
-])
-def test_prefixes(appdata, contenu, prefixes):
-    ecrire_config(appdata, contenu)
-    assert config.charger_prefixes() == (prefixes, "")
+def lire_fichier(appdata, nom="config.json"):
+    return json.loads((appdata / "CleanKneeboard" / nom).read_text(encoding="utf-8"))
 
 
-# Aucun mod défini n'est pas une erreur du fichier : c'est la ligne du haut qui le signale (#78)
-@pytest.mark.parametrize("contenu", [None, {}, {"theme": "VFA-103 Light"}, {"prefixes_conserves": []}])
-def test_aucun_mod_defini(appdata, contenu):
-    if contenu is not None:
-        ecrire_config(appdata, contenu)
-    assert config.charger_prefixes() == ([], "")
+def mod(nom, prefixe, actif):
+    return {"nom": nom, "prefixe": prefixe, "actif": actif}
 
 
-@pytest.mark.parametrize("contenu, prefixes", [
-    ({"prefixes_conserves": "MOD_"}, []),
-    ({"prefixes_conserves": ["MOD_", 3]}, ["MOD_"]),
-    ({"prefixes_conserves": ["MOD_", " "]}, ["MOD_"]),
-])
-def test_prefixes_mal_saisis_signales(appdata, contenu, prefixes):
-    ecrire_config(appdata, contenu)
-    valides, erreur = config.charger_prefixes()
-    assert valides == prefixes and "prefixes_conserves" in erreur
+JOUR, NUIT = mod("Minsky Day", "04_AD_Day", False), mod("Minsky Night", "04_AD_Night", False)
+JOUR_ACTIF = {**JOUR, "actif": True}
 
 
-# Virgule oubliée, contenu qui n'est pas un dictionnaire, ou texte qui n'est pas en UTF-8
-@pytest.mark.parametrize("contenu", [b'{"theme": "x" "prefixes_conserves": ["MOD_"]}', b'["MOD_"]', b'{"a": "\xe9"}'])
-def test_fichier_illisible_signale(appdata, contenu):
-    ecrire_config(appdata, {})
-    (appdata / "CleanKneeboard" / "config.json").write_bytes(contenu)
-    prefixes, erreur = config.charger_prefixes()
-    assert prefixes == [] and "illisible" in erreur
-
-
-# Le Bloc-notes de Windows peut ajouter une marque au début du fichier
-def test_fichier_enregistre_par_le_bloc_notes(appdata):
-    ecrire_config(appdata, {})
-    (appdata / "CleanKneeboard" / "config.json").write_text('{"prefixes_conserves": ["MOD_"]}', encoding="utf-8-sig")
-    assert config.charger_prefixes() == (["MOD_"], "")
-
-
-def test_enregistrer_le_theme_garde_les_prefixes(appdata):
-    ecrire_config(appdata, {"prefixes_conserves": ["MOD_"]})
-    config.enregistrer_theme("VFA-103 Dark")
-    assert config.charger_prefixes() == (["MOD_"], "")
-    assert not (appdata / "CleanKneeboard" / "config.invalide.json").exists()
-
-
-# Au lancement, les réglages absents sont ajoutés, sans toucher aux autres (#39)
+# Au lancement, le thème et les mods livrés sont ajoutés s'ils manquent, et les préfixes des
+# versions précédentes sont convertis, sans toucher aux autres réglages (#39, #80)
 @pytest.mark.parametrize("contenu, attendu", [
-    (None, {"theme": "Windows Light", "prefixes_conserves": []}),
-    ({"theme": "VFA-103 Light"}, {"theme": "VFA-103 Light", "prefixes_conserves": []}),
-    ({"dossier_dcs": "D", "prefixes_conserves": ["MOD_"]},
-     {"dossier_dcs": "D", "prefixes_conserves": ["MOD_"], "theme": "Windows Light"}),
+    (None, {"theme": "Windows Light", "mods": [JOUR, NUIT]}),
+    ({"theme": "VFA-103 Light"}, {"theme": "VFA-103 Light", "mods": [JOUR, NUIT]}),
+    ({"dossier_dcs": "D", "prefixes_conserves": []},
+     {"dossier_dcs": "D", "theme": "Windows Light", "mods": [JOUR, NUIT]}),
+    ({"theme": "x", "prefixes_conserves": ["04_ad_day", " MOD_ "]},
+     {"theme": "x", "mods": [JOUR_ACTIF, NUIT, mod("MOD_", "MOD_", True)]}),
+    # Une ancienne liste ajoutée à côté de la nouvelle
+    ({"theme": "x", "mods": [JOUR], "prefixes_conserves": ["04_AD_Day"]}, {"theme": "x", "mods": [JOUR_ACTIF]}),
 ])
 def test_completer_la_configuration(appdata, contenu, attendu):
     if contenu is not None:
         ecrire_config(appdata, contenu)
     config.completer_config()
-    assert json.loads((appdata / "CleanKneeboard" / "config.json").read_text(encoding="utf-8")) == attendu
+    assert lire_fichier(appdata) == attendu
 
 
-# Un fichier complet n'est pas réécrit, un fichier invalide n'est pas modifié
-@pytest.mark.parametrize("texte", ['{"theme":"x",  "prefixes_conserves":["MOD_"]}', '{"prefixes_conserves": ["MOD_"'])
+# Un fichier complet n'est pas réécrit : un mod retiré à la main ne revient pas.
+# Un fichier invalide n'est pas modifié.
+@pytest.mark.parametrize("texte", ['{"theme":"x",  "mods":[]}', '{"mods": [', '{"theme":"x", "mods": "MOD_"}',
+                                   '{"theme":"x", "prefixes_conserves": ["MOD_", 3]}'])
 def test_configuration_laissee_telle_quelle(appdata, texte):
     ecrire_config(appdata, {})
     fichier = appdata / "CleanKneeboard" / "config.json"
@@ -214,3 +182,79 @@ def test_configuration_laissee_telle_quelle(appdata, texte):
     config.completer_config()
     assert fichier.read_text(encoding="utf-8") == texte
     assert [p.name for p in fichier.parent.iterdir()] == ["config.json"]
+
+
+def test_charger_les_mods(appdata):
+    ecrire_config(appdata, {"mods": [JOUR_ACTIF, {"nom": " Autre ", "prefixe": " AUTRE_ "}]})
+    assert config.charger_mods() == ([Mod("Minsky Day", "04_AD_Day", True), Mod("Autre", "AUTRE_", False)], "")
+
+
+def test_mods_sans_configuration():
+    assert config.charger_mods() == (list(MODS_LIVRES), "")
+    assert not any(m.actif for m in MODS_LIVRES)
+
+
+def test_tous_les_mods_retires_a_la_main(appdata):
+    ecrire_config(appdata, {"mods": []})
+    assert config.charger_mods() == ([], "")
+
+
+@pytest.mark.parametrize("invalide", ["MOD_", {"nom": "x"}, {"nom": "x", "prefixe": " "}, {"nom": 3, "prefixe": "x"},
+                                      {"nom": "x", "prefixe": "x", "actif": "true"}])
+def test_mod_mal_saisi_signale(appdata, invalide):
+    ecrire_config(appdata, {"mods": [invalide, JOUR_ACTIF]})
+    mods, erreur = config.charger_mods()
+    assert mods == [Mod("Minsky Day", "04_AD_Day", True)]
+    assert "élément(s) 1 ignoré(s)" in erreur
+
+
+# Les anciens préfixes valides sont conservés même si un autre est mal saisi
+@pytest.mark.parametrize("prefixes, actifs", [("MOD_", []), (["MOD_", 3], ["MOD_"]), (["MOD_", " "], ["MOD_"])])
+def test_anciens_prefixes_mal_saisis_signales(appdata, prefixes, actifs):
+    ecrire_config(appdata, {"prefixes_conserves": prefixes})
+    mods, erreur = config.charger_mods()
+    assert prefixes_actifs(mods) == actifs and "prefixes_conserves" in erreur
+
+
+# Virgule oubliée, contenu qui n'est pas un dictionnaire, ou texte qui n'est pas en UTF-8
+@pytest.mark.parametrize("contenu", [b'{"theme": "x" "mods": []}', b'["MOD_"]', b'{"a": "\xe9"}'])
+def test_fichier_illisible_signale(appdata, contenu):
+    ecrire_config(appdata, {})
+    (appdata / "CleanKneeboard" / "config.json").write_bytes(contenu)
+    mods, erreur = config.charger_mods()
+    assert prefixes_actifs(mods) == [] and "illisible" in erreur
+
+
+# Le Bloc-notes de Windows peut ajouter une marque au début du fichier
+def test_fichier_enregistre_par_le_bloc_notes(appdata):
+    ecrire_config(appdata, {})
+    (appdata / "CleanKneeboard" / "config.json").write_text(json.dumps({"mods": [JOUR_ACTIF]}), encoding="utf-8-sig")
+    assert config.charger_mods() == ([Mod("Minsky Day", "04_AD_Day", True)], "")
+
+
+def test_enregistrer_le_theme_garde_les_mods(appdata):
+    ecrire_config(appdata, {"mods": [JOUR_ACTIF]})
+    config.enregistrer_theme("VFA-103 Dark")
+    assert lire_fichier(appdata) == {"mods": [JOUR_ACTIF], "theme": "VFA-103 Dark"}
+    assert not (appdata / "CleanKneeboard" / "config.invalide.json").exists()
+
+
+# Seul l'état du mod change : les autres réglages et les éléments mal saisis sont gardés
+def test_enregistrer_un_mod(appdata):
+    ecrire_config(appdata, {"theme": "x", "mods": ["mal saisi", JOUR, {**NUIT, "note": "n"}]})
+    config.enregistrer_mod(Mod("Minsky Night", "04_AD_Night", True))
+    assert lire_fichier(appdata) == {"theme": "x", "mods": ["mal saisi", JOUR, {**NUIT, "note": "n", "actif": True}]}
+    config.enregistrer_mod(Mod("Minsky Night", "04_AD_Night", False))
+    assert lire_fichier(appdata)["mods"][2]["actif"] is False
+    assert not (appdata / "CleanKneeboard" / "config.invalide.json").exists()
+
+
+# Si la liste des mods est à refaire, le fichier d'origine est gardé
+@pytest.mark.parametrize("texte", ['{"mods": [', '{"mods": "MOD_"}', '{"prefixes_conserves": "MOD_"}'])
+def test_enregistrer_un_mod_dans_un_fichier_invalide(appdata, texte):
+    ecrire_config(appdata, {})
+    dossier = appdata / "CleanKneeboard"
+    (dossier / "config.json").write_text(texte, encoding="utf-8")
+    config.enregistrer_mod(Mod("Minsky Day", "04_AD_Day", True))
+    assert lire_fichier(appdata) == {"mods": [JOUR_ACTIF, NUIT]}
+    assert (dossier / "config.invalide.json").read_text(encoding="utf-8") == texte

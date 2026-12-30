@@ -196,7 +196,7 @@ def test_rien_a_gerer_si_seules_les_fiches_conservees_sont_sauvegardees(tmp_path
     assert metier.compter(str(tmp_path), TERRAIN).statut == metier.RIEN_A_GERER
 
 
-# Fiches des mods de kneeboards, conservées : 04_AD_Day pour le mod de Minsk
+# Fiches des mods de kneeboards, conservées : 04_AD_Day pour le mod Minsky Day
 @pytest.mark.parametrize("nom, conservee", [
     ("04_AD_Day_Caucasus_01.png", True),
     ("04_ad_day_caucasus_01.png", True),   # Windows ignore la casse

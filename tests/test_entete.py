@@ -14,7 +14,8 @@ def themes_choisis():
 
 @pytest.fixture
 def ligne_du_haut(root, themes_choisis):
-    ligne = Entete(root, lambda: palette("VFA-103 Dark"), themes_choisis.append)
+    ligne = Entete(root, lambda: palette("VFA-103 Dark"), themes_choisis.append,
+                   lambda: themes_choisis.append("mods"))
     ligne.cadre.pack()
     return ligne
 
@@ -23,7 +24,7 @@ def ligne_du_haut(root, themes_choisis):
                                              ("dev", "version de développement")])
 def test_numero_de_version(root, monkeypatch, version, texte):
     monkeypatch.setattr(entete, "VERSION", version)
-    assert Entete(root, dict, print).label_version.cget("text") == texte
+    assert Entete(root, dict, print, print).label_version.cget("text") == texte
 
 
 # De gauche à droite : le titre, le choix du thème, l'alerte et le numéro de version
@@ -51,6 +52,14 @@ def test_appliquer_theme(ligne_du_haut, themes_choisis):
     assert ligne_du_haut.combo_themes.get() == "VFA-103 Dark"
     assert couleur(ligne_du_haut.label_titre, "foreground") == palette("VFA-103 Dark")["titre"]
     assert themes_choisis == []
+
+
+# Le bouton des mods est à droite du choix du thème
+def test_bouton_des_mods(ligne_du_haut, themes_choisis):
+    assert ligne_du_haut.bouton_mods.master.pack_slaves()[-2:] == [ligne_du_haut.combo_themes,
+                                                                  ligne_du_haut.bouton_mods]
+    ligne_du_haut.bouton_mods.invoke()
+    assert themes_choisis == ["mods"]
 
 
 # En gras, et dans le rouge des erreurs du thème
