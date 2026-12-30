@@ -6,6 +6,12 @@ Les numéros de version suivent `vX.Y.Z` : Z pour une correction, Y pour une nou
 
 ## Non publié
 
+Rien pour l'instant.
+
+## [v1.5.1](https://github.com/tueur-a-gage/clean_kneeboard/releases/tag/v1.5.1) — 30 décembre 2026
+
+L'application ne change pas : inutile de la mettre à jour depuis la v1.5.0.
+
 ### Interne
 
 - `update-exe.sh` dépose l'exe dans le dossier désigné par le lien symbolique `windows-folder`, propre à chaque poste, au lieu d'un chemin écrit dans le script. (PR [#85](https://github.com/tueur-a-gage/clean_kneeboard/pull/85))
