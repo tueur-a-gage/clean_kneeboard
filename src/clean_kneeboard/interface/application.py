@@ -28,6 +28,8 @@ from clean_kneeboard.metier import (
     supprimer_fichiers,
 )
 
+AUTEUR = "by Tag"
+
 
 class Application:
     """Les panneaux ne se connaissent pas entre eux : ils signalent les actions de l'utilisateur
@@ -88,6 +90,11 @@ class Application:
 
         self.logo = Logo(colonne_gauche)
         self.logo.cadre.pack(side=tk.BOTTOM, pady=(10, 0))
+
+        # Dans le coin en bas à gauche, à côté du logo. Avec place(), il n'occupe pas de place :
+        # la hauteur de la fenêtre et la position du logo n'en dépendent pas.
+        self.label_auteur = tk.Label(colonne_gauche, text=AUTEUR)
+        self.label_auteur.place(x=0, rely=1, anchor="sw")
 
         self.messages = ZoneMessages(cadre, palette)
         self.messages.label.grid(row=1, column=1, sticky="sew", padx=(0, 10), pady=(10, 0))

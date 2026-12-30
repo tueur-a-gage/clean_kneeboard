@@ -50,7 +50,7 @@ Le choix est mémorisé dans `%APPDATA%\CleanKneeboard\config.json` ; un dossier
 
 ### La fenêtre
 
-Le numéro de version s'affiche en haut à droite de la fenêtre, sur la ligne du titre : « by Tag, version 1.3.0 ».
+Le numéro de version s'affiche en haut à droite de la fenêtre, sur la ligne du titre : « version 1.3.0 ».
 
 La fenêtre a trois colonnes.
 

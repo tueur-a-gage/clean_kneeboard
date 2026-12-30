@@ -9,6 +9,7 @@ Les numéros de version suivent `vX.Y.Z` : Z pour une correction, Y pour une nou
 ### Nouveautés
 
 - « Pas de mods configurés » s'affiche en rouge et en gras en haut de la fenêtre, et y reste tant qu'aucun mod n'est configuré. (issue [#78](https://github.com/tueur-a-gage/clean_kneeboard/issues/78), PR [#81](https://github.com/tueur-a-gage/clean_kneeboard/pull/81))
+- Le numéro de version est affiché seul en haut à droite ; « by Tag » passe dans le coin en bas à gauche de la fenêtre. (issue [#79](https://github.com/tueur-a-gage/clean_kneeboard/issues/79), PR [#82](https://github.com/tueur-a-gage/clean_kneeboard/pull/82))
 
 ## [v1.4.3](https://github.com/tueur-a-gage/clean_kneeboard/releases/tag/v1.4.3) — 29 décembre 2026
 

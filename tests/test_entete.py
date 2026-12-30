@@ -19,8 +19,8 @@ def ligne_du_haut(root, themes_choisis):
     return ligne
 
 
-@pytest.mark.parametrize("version, texte", [("1.3.0", "by Tag, version 1.3.0"),
-                                             ("dev", "by Tag, version de développement")])
+@pytest.mark.parametrize("version, texte", [("1.3.0", "version 1.3.0"),
+                                             ("dev", "version de développement")])
 def test_numero_de_version(root, monkeypatch, version, texte):
     monkeypatch.setattr(entete, "VERSION", version)
     assert Entete(root, dict, print).label_version.cget("text") == texte

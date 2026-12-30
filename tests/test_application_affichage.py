@@ -284,6 +284,26 @@ def test_logo_au_niveau_du_dossier(creer_app):
     assert "s" in info["sticky"]
 
 
+# « by Tag » est dans le coin en bas à gauche : il ne déplace pas le logo, ne le recouvre pas
+# et n'agrandit pas la fenêtre (#79)
+@pytest.mark.parametrize("nom", THEMES)
+def test_auteur_en_bas_a_gauche(creer_app, nom):
+    app = creer_app("A/Kneeboard/a.png", terrains=["A"])
+    app.appliquer_theme(nom)
+    auteur, logo = app.label_auteur, app.logo.cadre
+    assert auteur.cget("text") == "by Tag"
+    colonne = auteur.master
+    assert colonne == logo.master
+    info = auteur.place_info()
+    assert (int(info["x"]), float(info["rely"]), info["anchor"]) == (0, 1, "sw")
+    app.root.update_idletasks()
+    assert auteur.winfo_reqwidth() <= (colonne.winfo_reqwidth() - logo.winfo_reqwidth()) // 2
+    taille = app.root.winfo_reqwidth(), app.root.winfo_reqheight()
+    auteur.place_forget()
+    app.root.update_idletasks()
+    assert (app.root.winfo_reqwidth(), app.root.winfo_reqheight()) == taille
+
+
 # Une icône illisible n'empêche pas d'ouvrir l'application
 def test_icone_illisible(creer_app, monkeypatch, capsys):
     def icone(*args):
